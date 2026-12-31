@@ -874,9 +874,9 @@ body {
 }
 
 .hold-orb-btn.canceling {
-  transform: scale(0.86);
-  background: linear-gradient(145deg, #B5AEA9 0%, #8E8782 100%);
-  box-shadow: 0 6px 14px rgba(102, 94, 90, 0.24);
+  transform: scale(0.88);
+  background: linear-gradient(145deg, #DACBC6 0%, #C5B3AD 100%);
+  box-shadow: 0 6px 14px rgba(146, 122, 114, 0.2);
 }
 
 .hold-orb-wrap.canceling .sound-wave {
@@ -951,9 +951,9 @@ body {
 }
 
 .slide-cancel-shape {
-  fill: rgba(142, 134, 132, 0.26);
-  stroke: rgba(126, 118, 116, 0.22);
-  stroke-width: 1.4;
+  fill: rgba(182, 170, 165, 0.14);
+  stroke: rgba(178, 164, 158, 0.22);
+  stroke-width: 1.2;
   transition: fill 0.16s ease, stroke 0.16s ease;
 }
 
@@ -967,30 +967,31 @@ body {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  color: #6B615E;
-  font-size: 13.5px;
-  font-weight: 700;
+  color: #9A8A84;
+  font-size: 13px;
+  font-weight: 600;
   letter-spacing: 0.04em;
   transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .slide-cancel-x {
-  font-size: 12px;
+  font-size: 11.5px;
   line-height: 1;
   opacity: 0.85;
 }
 
 .slide-cancel-zone.hot {
-  transform: translate(-50%, 2px) scale(1.06);
+  transform: translate(-50%, 2px) scale(1.05);
 }
 
 .slide-cancel-zone.hot .slide-cancel-shape {
-  fill: rgba(94, 86, 84, 0.92);
-  stroke: rgba(255, 255, 255, 0.25);
+  fill: rgba(154, 142, 138, 0.34);
+  stroke: rgba(146, 132, 128, 0.36);
 }
 
 .slide-cancel-zone.hot .slide-cancel-label {
-  color: #FFFFFF;
+  color: #5C4A45;
+  font-weight: 700;
 }
 
 .mic-icon {
