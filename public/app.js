@@ -348,9 +348,10 @@
 
   const posterModal = document.getElementById('posterModal');
   const posterCanvas = document.getElementById('posterCanvas');
-  const posterUrlInput = document.getElementById('posterUrlInput');
+  const shareMomentsBtn = document.getElementById('shareMomentsBtn');
   const copyPosterUrlBtn = document.getElementById('copyPosterUrlBtn');
   const downloadPosterBtn = document.getElementById('downloadPosterBtn');
+  const wxShareGuide = document.getElementById('wxShareGuide');
 
   const inboxModal = document.getElementById('inboxModal');
   const inboxTotalLabel = document.getElementById('inboxTotalLabel');
@@ -2248,7 +2249,6 @@
 
   openShareBtn.addEventListener('click', async () => {
     const shareUrl = getCurrentSpaceShareUrl();
-    posterUrlInput.value = shareUrl;
     openModal(posterModal);
     await renderMomentsPoster(shareUrl, {
       canvas: posterCanvas,
@@ -2412,17 +2412,63 @@
     ctx.fillText('长按扫码 · 说一句 2027 祝福', W / 2, 1014);
   }
 
+  function openWxShareGuide() {
+    if (!wxShareGuide) return;
+    wxShareGuide.classList.add('open');
+    wxShareGuide.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeWxShareGuide() {
+    if (!wxShareGuide) return;
+    wxShareGuide.classList.remove('open');
+    wxShareGuide.setAttribute('aria-hidden', 'true');
+  }
+
+  if (wxShareGuide) {
+    wxShareGuide.addEventListener('click', closeWxShareGuide);
+  }
+
+  if (shareMomentsBtn) {
+    shareMomentsBtn.addEventListener('click', async () => {
+      const url = getCurrentSpaceShareUrl();
+      const title = currentSpace.isDefault ? '给Baby卡文投喂语音祝福' : `给${currentSpace.name}投喂语音祝福`;
+      const text = `长按说一句 2027 新年祝福，投喂给可爱的 ${currentSpace.name || 'Baby 卡文'}`;
+      const isWeChat = /MicroMessenger/i.test(navigator.userAgent || '');
+
+      if (isWeChat) {
+        closeModal(posterModal);
+        openWxShareGuide();
+        return;
+      }
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await copyText(url);
+        shareMomentsBtn.textContent = '已复制链接，去微信粘贴发朋友圈 ✓';
+        setTimeout(() => {
+          shareMomentsBtn.textContent = '转发到朋友圈';
+        }, 2200);
+      } catch {}
+    });
+  }
+
   copyPosterUrlBtn.addEventListener('click', async () => {
-    const url = (posterUrlInput.value || getCurrentSpaceShareUrl()).trim();
+    const url = getCurrentSpaceShareUrl();
     try {
       await copyText(url);
-      copyPosterUrlBtn.textContent = '已复制';
+      copyPosterUrlBtn.textContent = '已复制 ✓';
       setTimeout(() => {
-        copyPosterUrlBtn.textContent = '复制';
+        copyPosterUrlBtn.textContent = '复制链接';
       }, 1800);
-    } catch {
-      posterUrlInput.select();
-    }
+    } catch {}
   });
 
   downloadPosterBtn.addEventListener('click', () => {

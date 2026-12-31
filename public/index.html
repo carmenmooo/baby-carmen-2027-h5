@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/png" href="/assets/share-icon.png" />
   <link rel="apple-touch-icon" href="/assets/share-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261231w" />
+  <link rel="stylesheet" href="/styles.css?v=20261231x" />
 </head>
 <body>
   <main class="app-shell" id="appShell">
@@ -177,11 +177,25 @@
       <div class="poster-preview-wrap">
         <canvas id="posterCanvas" width="1080" height="1080"></canvas>
       </div>
-      <div class="poster-url-row">
-        <input id="posterUrlInput" class="field-input poster-url-input" type="url" readonly aria-label="分享链接" />
-        <button class="ghost-small-btn" id="copyPosterUrlBtn" type="button">复制</button>
+      <div class="poster-actions-stack">
+        <button class="primary-action-btn" id="shareMomentsBtn" type="button">转发到朋友圈</button>
+        <div class="creator-action-row">
+          <button class="ghost-action-btn" id="copyPosterUrlBtn" type="button">复制链接</button>
+          <button class="soft-action-btn" id="downloadPosterBtn" type="button">保存海报图片</button>
+        </div>
       </div>
-      <button class="primary-action-btn" id="downloadPosterBtn" type="button">保存高清海报图片</button>
+    </div>
+  </div>
+
+  <!-- WeChat Top-Right Share Guide Overlay -->
+  <div class="wx-share-guide" id="wxShareGuide" aria-hidden="true">
+    <svg class="wx-guide-arrow" viewBox="0 0 110 110" fill="none" aria-hidden="true">
+      <path d="M18 96 C 46 84, 72 58, 86 16" stroke="#FFFDF9" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="6 6" />
+      <path d="M72 24 L 87 13 L 94 31" stroke="#FFFDF9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <div class="wx-guide-card">
+      <div class="wx-guide-title">点右上角「···」→ 分享到朋友圈</div>
+      <div class="wx-guide-sub">想带 Baby 卡文头像卡片，可先点「在默认浏览器打开」再分享</div>
     </div>
   </div>
 
@@ -306,7 +320,7 @@
     </div>
   </div>
 
-  <script src="/vendor/qrcode.js?v=20261231w"></script>
-  <script src="/app.js?v=20261231w"></script>
+  <script src="/vendor/qrcode.js?v=20261231x"></script>
+  <script src="/app.js?v=20261231x"></script>
 </body>
 </html>

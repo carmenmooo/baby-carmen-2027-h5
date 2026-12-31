@@ -250,6 +250,61 @@ body {
   cursor: default;
 }
 
+.poster-actions-stack {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Minimalist WeChat Top-Right Share Guide */
+.wx-share-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  background: rgba(34, 18, 15, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.wx-share-guide.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.wx-guide-arrow {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: 22px;
+  width: 96px;
+  height: 96px;
+}
+
+.wx-guide-card {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 114px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(86vw, 320px);
+  text-align: center;
+  color: #FFFDF9;
+}
+
+.wx-guide-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+}
+
+.wx-guide-sub {
+  margin-top: 8px;
+  font-size: 13px;
+  color: rgba(255, 245, 238, 0.8);
+  line-height: 1.5;
+}
+
 .charm-node.is-dragging-origin {
   opacity: 0.22;
   transform: translate(-50%, -50%) scale(0.88);
