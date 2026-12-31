@@ -1444,7 +1444,7 @@
         if (!isHolding || permDelayMs > 450) {
           stopMediaTracks();
           if (isHolding || permDelayMs > 450) {
-            abortHoldQuietly('麦克风已开启，重新按住说话就能录祝福啦 🎙️');
+            abortHoldQuietly('');
           }
           return;
         }
