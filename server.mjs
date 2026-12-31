@@ -493,8 +493,15 @@ function serializeWishForViewer(w, ctx) {
   if (isOwnWish || isUnlocked) {
     return serializeFullWish(w);
   }
-  const chars = Array.from(String(w.text || '').trim());
-  const previewText = chars.slice(0, 6).join('') + (chars.length > 6 ? '…' : '');
+  const rawText = String(w.text || '').trim();
+  const isDefaultVoiceFallback = /^送来了一[句段]\s*2027\s*语音祝福$/.test(rawText);
+  let previewText;
+  if (isDefaultVoiceFallback) {
+    previewText = w.audioDurationSec ? `2027 语音祝福（${w.audioDurationSec}"）` : '2027 语音祝福';
+  } else {
+    const chars = Array.from(rawText);
+    previewText = chars.slice(0, 6).join('') + (chars.length > 6 ? '…' : '');
+  }
   return {
     id: w.id,
     from: w.from,
@@ -1561,6 +1568,37 @@ function renderAdminDashboardHtml(ownerKey) {
       const qSpace = urlObj.searchParams.get('space');
       const spaceId = qSpace && isValidSpaceId(qSpace) ? qSpace : DEFAULT_SPACE_ID;
       return await handleCreateWish(req, res, urlObj, spaceId);
+    }
+
+    // Owner-only wish deletion: DELETE /api/spaces/:spaceId/wishes/:wishId
+    const deleteWishMatch = pathname.match(/^\/api\/spaces\/([^/]+)\/wishes\/([^/]+)$/);
+    if (deleteWishMatch && req.method === 'DELETE') {
+      const spaceId = decodeURIComponent(deleteWishMatch[1]);
+      const wishId = decodeURIComponent(deleteWishMatch[2]);
+      if (!isValidSpaceId(spaceId)) {
+        return sendJson(res, 400, { ok: false, error: '无效空间 ID' });
+      }
+      const meta = readSpaceMeta(spaceId);
+      if (!meta) {
+        return sendJson(res, 404, { ok: false, error: '未找到该祝福空间' });
+      }
+      const ctx = getViewerContext(spaceId, meta, req, urlObj);
+      if (!ctx.isOwner) {
+        return sendJson(res, 403, { ok: false, error: '仅主人可删除祝福' });
+      }
+      const removed = await withSpaceLock(spaceId, async () => {
+        const list = readWishesForSpace(spaceId);
+        const idx = list.findIndex((item) => item.id === wishId);
+        if (idx === -1) return false;
+        const [target] = list.splice(idx, 1);
+        writeWishesForSpace(spaceId, list);
+        if (target && target.audioFile) {
+          const audioPath = path.join(AUDIO_DIR, spaceId, target.audioFile);
+          try { if (fs.existsSync(audioPath)) fs.unlinkSync(audioPath); } catch {}
+        }
+        return true;
+      });
+      return sendJson(res, removed ? 200 : 404, { ok: removed, deletedId: wishId });
     }
 
     // Internal seed management APIs (not exposed in UI)
