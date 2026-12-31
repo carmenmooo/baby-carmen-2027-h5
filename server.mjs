@@ -94,7 +94,7 @@ const DEFAULT_WISHES = [
 const DEFAULT_SPACE_META = {
   id: DEFAULT_SPACE_ID,
   name: 'Baby 卡文',
-  title: '给 Baby 卡文的 2027 祝福',
+  title: '给Baby卡文投喂语音祝福',
   description: '长按说一句 2027 新年祝福，看看 Baby 卡文会怎么变身回应你',
   isDefault: true,
   status: 'ready',
@@ -597,7 +597,7 @@ function renderIndexHtml(req, spaceId) {
   const proto = protoHeader || 'http';
   const origin = `${proto}://${hostHeader}`;
 
-  const title = meta.title || `给 ${meta.name} 的 2027 祝福`;
+  const title = meta.title || `给${meta.name}投喂语音祝福`;
   const desc = meta.description || `长按说一句 2027 新年祝福，看看 ${meta.name} 会怎么变身回应你`;
   const ogDesc = `长按说一句 2027 新年祝福，投喂给可爱的 ${meta.name}`;
   const iconRel = spaceId === DEFAULT_SPACE_ID
@@ -1074,7 +1074,7 @@ async function handleCreateSpace(req, res) {
     const meta = {
       id: spaceId,
       name,
-      title: `给 ${name} 的 2027 祝福`,
+      title: `给${name}投喂语音祝福`,
       description: `长按说一句 2027 新年祝福，送给 ${name}`,
       isDefault: false,
       ownerToken,

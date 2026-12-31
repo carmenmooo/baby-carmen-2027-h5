@@ -193,7 +193,7 @@
   let currentSpace = {
     id: activeSpaceId,
     name: 'Baby 卡文',
-    title: '给 Baby 卡文的 2027 祝福',
+    title: '给Baby卡文投喂语音祝福',
     isDefault: activeSpaceId === 'carmen',
     status: 'ready',
     sprites: { ...DEFAULT_SPRITES },
@@ -737,8 +737,8 @@
     preloadImages(Object.values(SPRITES));
 
     const titleText = currentSpace.isDefault
-      ? '给 Baby 卡文的 2027 祝福'
-      : `给 ${currentSpace.name} 的 2027 祝福`;
+      ? '给Baby卡文投喂语音祝福'
+      : `给${currentSpace.name}投喂语音祝福`;
     mainTitle.textContent = titleText;
     document.title = titleText;
     characterStage.setAttribute('aria-label', currentSpace.name);
@@ -1961,7 +1961,7 @@
     openModal(posterModal);
     await renderMomentsPoster(shareUrl, {
       canvas: posterCanvas,
-      title: currentSpace.isDefault ? '给 Baby 卡文的 2027 祝福' : `给 ${currentSpace.name} 的 2027 祝福`,
+      title: currentSpace.isDefault ? '给Baby卡文投喂语音祝福' : `给${currentSpace.name}投喂语音祝福`,
       characterSrc: currentSpace.posterSprite || SPRITES.party || SPRITES.idle
     });
   });
@@ -1989,7 +1989,7 @@
 
   async function renderMomentsPoster(targetUrl, options = {}) {
     const canvas = options.canvas || posterCanvas;
-    const titleText = options.title || (currentSpace.isDefault ? '给 Baby 卡文的 2027 祝福' : `给 ${currentSpace.name} 的 2027 祝福`);
+    const titleText = options.title || (currentSpace.isDefault ? '给Baby卡文投喂语音祝福' : `给${currentSpace.name}投喂语音祝福`);
     const characterSrc = options.characterSrc || currentSpace.posterSprite || SPRITES.party || SPRITES.idle;
 
     const W = 1080;
@@ -2281,7 +2281,7 @@
       const shareUrl = `${window.location.origin}/s/${encodeURIComponent(data.spaceId)}`;
       await renderMomentsPoster(shareUrl, {
         canvas: creatorPosterCanvas,
-        title: `给 ${data.name} 的 2027 祝福`,
+        title: `给${data.name}投喂语音祝福`,
         characterSrc: data.posterSprite || (data.sprites && data.sprites.idle)
       });
 
