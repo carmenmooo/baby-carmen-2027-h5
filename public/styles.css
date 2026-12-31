@@ -884,59 +884,113 @@ body {
   animation: none !important;
 }
 
-/* WeChat-style Slide-Down-to-Cancel Pill */
+/* "松开 发送" floating cleanly right above the red orb while holding */
+.hold-dock {
+  position: relative;
+}
+
+.hold-top-hint {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.94);
+  box-shadow: 0 4px 12px rgba(168, 76, 62, 0.12);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  letter-spacing: 0.04em;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+  transition: opacity 0.16s ease, transform 0.18s ease;
+}
+
+.hold-dock.is-holding .hold-top-hint {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.hold-dock.is-holding.is-canceling .hold-top-hint {
+  opacity: 0;
+}
+
+.hold-dock.is-holding .hold-caption {
+  opacity: 0;
+}
+
+/* Crescent Fan Slide-Down-to-Cancel Zone wrapping tightly around bottom half of orb */
 .slide-cancel-zone {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 18px 20px max(18px, env(safe-area-inset-bottom));
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 42;
-  background: linear-gradient(180deg, rgba(255, 238, 226, 0) 0%, rgba(255, 238, 226, 0.94) 36%, rgba(255, 234, 220, 0.98) 100%);
+  top: 50%;
+  left: 50%;
+  width: 260px;
+  height: 128px;
+  transform: translate(-50%, 0) scale(0.88);
+  transform-origin: 50% 0%;
+  z-index: 1;
   opacity: 0;
-  transform: translateY(18px);
   pointer-events: none;
-  transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1.25, 0.44, 1);
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1.25, 0.44, 1);
 }
 
 .slide-cancel-zone.visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate(-50%, 0) scale(1);
 }
 
-.slide-cancel-pill {
-  min-width: 158px;
-  height: 46px;
-  padding: 0 22px;
-  border-radius: 999px;
-  background: rgba(114, 106, 104, 0.2);
-  border: 1.5px solid rgba(114, 106, 104, 0.22);
-  color: #6B615E;
+.slide-cancel-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.slide-cancel-shape {
+  fill: rgba(142, 134, 132, 0.26);
+  stroke: rgba(126, 118, 116, 0.22);
+  stroke-width: 1.4;
+  transition: fill 0.16s ease, stroke 0.16s ease;
+}
+
+.slide-cancel-label {
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 5px;
+  color: #6B615E;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.03em;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  letter-spacing: 0.04em;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .slide-cancel-x {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
   opacity: 0.85;
 }
 
-.slide-cancel-zone.hot .slide-cancel-pill {
-  transform: scale(1.1);
-  background: #5E5654;
-  border-color: #5E5654;
+.slide-cancel-zone.hot {
+  transform: translate(-50%, 2px) scale(1.06);
+}
+
+.slide-cancel-zone.hot .slide-cancel-shape {
+  fill: rgba(94, 86, 84, 0.92);
+  stroke: rgba(255, 255, 255, 0.25);
+}
+
+.slide-cancel-zone.hot .slide-cancel-label {
   color: #FFFFFF;
-  box-shadow: 0 10px 24px rgba(72, 62, 58, 0.28);
 }
 
 .mic-icon {

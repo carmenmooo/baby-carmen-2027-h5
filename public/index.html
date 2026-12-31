@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/png" href="/assets/share-icon.png" />
   <link rel="apple-touch-icon" href="/assets/share-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261231z" />
+  <link rel="stylesheet" href="/styles.css?v=20261231za" />
 </head>
 <body>
   <main class="app-shell" id="appShell">
@@ -99,6 +99,7 @@
 
       <!-- Circular Hold-to-Talk Button positioned snugly below character -->
       <div class="hold-dock" id="holdDock">
+        <p class="hold-top-hint" id="holdTopHint" aria-live="polite">松开 发送</p>
         <div class="hold-orb-wrap" id="holdOrbWrap">
           <span class="sound-wave wave-1" aria-hidden="true"></span>
           <span class="sound-wave wave-2" aria-hidden="true"></span>
@@ -115,19 +116,25 @@
               <path d="M12 17.8V21M9 21h6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
             </svg>
           </button>
+
+          <!-- Crescent Fan Cancel Zone wrapping snugly around the lower curve of the orb -->
+          <div class="slide-cancel-zone" id="slideCancelZone" aria-hidden="true">
+            <svg class="slide-cancel-svg" viewBox="0 0 260 128" fill="none" aria-hidden="true">
+              <path
+                class="slide-cancel-shape"
+                d="M 178.5 23.7 A 29 29 0 0 1 230.7 49.1 A 112 112 0 0 1 29.3 49.1 A 29 29 0 0 1 81.5 23.7 A 54 54 0 0 0 178.5 23.7 Z"
+              />
+            </svg>
+            <div class="slide-cancel-label" id="slideCancelPill">
+              <span class="slide-cancel-x" aria-hidden="true">✕</span>
+              <span class="slide-cancel-text" id="slideCancelText">下滑取消</span>
+            </div>
+          </div>
         </div>
         <p class="hold-caption" id="holdCaption">按住说一句 2027 祝福</p>
         <p class="live-transcript" id="liveTranscript" aria-live="polite"></p>
       </div>
     </section>
-
-    <!-- WeChat-style Slide-Down-to-Cancel Recording Zone (appears only while holding) -->
-    <div class="slide-cancel-zone" id="slideCancelZone" aria-hidden="true">
-      <div class="slide-cancel-pill" id="slideCancelPill">
-        <span class="slide-cancel-x" aria-hidden="true">✕</span>
-        <span class="slide-cancel-text" id="slideCancelText">下滑取消</span>
-      </div>
-    </div>
 
     <!-- Bottom-left drag-to-delete trash bin -->
     <div class="trash-drop-zone" id="trashDropZone" aria-label="拖到这里删除自己的祝福">
@@ -327,7 +334,7 @@
     </div>
   </div>
 
-  <script src="/vendor/qrcode.js?v=20261231z"></script>
-  <script src="/app.js?v=20261231z"></script>
+  <script src="/vendor/qrcode.js?v=20261231za"></script>
+  <script src="/app.js?v=20261231za"></script>
 </body>
 </html>

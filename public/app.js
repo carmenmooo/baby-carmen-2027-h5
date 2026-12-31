@@ -223,6 +223,8 @@
   const makeupSweep = document.getElementById('makeupSweep');
   const magicBurstRing = document.getElementById('magicBurstRing');
 
+  const holdDock = document.getElementById('holdDock');
+  const holdTopHint = document.getElementById('holdTopHint');
   const holdOrbWrap = document.getElementById('holdOrbWrap');
   const slideCancelZone = document.getElementById('slideCancelZone');
   const slideCancelPill = document.getElementById('slideCancelPill');
@@ -1593,6 +1595,13 @@
   const MIN_HOLD_MS = 1000;
 
   function setSlideCancelUi(visible, hot) {
+    if (holdDock) {
+      holdDock.classList.toggle('is-holding', Boolean(visible));
+      holdDock.classList.toggle('is-canceling', Boolean(visible && hot));
+    }
+    if (holdTopHint && visible && !hot) {
+      holdTopHint.textContent = '松开 发送';
+    }
     if (!slideCancelZone) return;
     slideCancelZone.classList.toggle('visible', Boolean(visible));
     slideCancelZone.classList.toggle('hot', Boolean(visible && hot));
@@ -1604,12 +1613,17 @@
     holdOrbBtn.classList.toggle('canceling', Boolean(visible && hot));
   }
 
-  function isPointerInSlideCancel(clientY) {
-    if (clientY - holdStartY >= 52) return true;
-    if (slideCancelPill) {
-      const r = slideCancelPill.getBoundingClientRect();
-      if (r.height > 0 && clientY >= r.top - 22) return true;
-    }
+  function isPointerInSlideCancel(clientX, clientY) {
+    // Check if pointer moved into or below the crescent fan hugging the lower half of the red orb
+    const orbRect = holdOrbBtn.getBoundingClientRect();
+    const orbCx = orbRect.left + orbRect.width / 2;
+    const orbCy = orbRect.top + orbRect.height / 2;
+    const dx = clientX - orbCx;
+    const dy = clientY - orbCy;
+    const dist = Math.hypot(dx, dy);
+    // Inside or past the crescent ring below the orb (y below orb center + 22px, outside orb radius)
+    if (dy >= 24 && dist >= orbRect.width * 0.52) return true;
+    if (clientY - holdStartY >= 46) return true;
     return false;
   }
 
@@ -1617,11 +1631,10 @@
     if (!isHolding) return;
     if (holdPointerId !== null && ev.pointerId !== holdPointerId) return;
     ev.preventDefault();
-    const nextCancel = isPointerInSlideCancel(ev.clientY);
+    const nextCancel = isPointerInSlideCancel(ev.clientX, ev.clientY);
     if (nextCancel !== isSlideCanceling) {
       isSlideCanceling = nextCancel;
       setSlideCancelUi(true, isSlideCanceling);
-      holdCaption.textContent = isSlideCanceling ? '松开取消录音' : '松开 发送';
       if (isSlideCanceling && navigator.vibrate) {
         try { navigator.vibrate(14); } catch {}
       }
@@ -1675,8 +1688,8 @@
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
     holdWarnTimer = setTimeout(() => {
-      if (isHolding && holdSessionId === mySession && !isSlideCanceling) {
-        holdCaption.textContent = '马上收尾啦，还剩 5 秒…';
+      if (isHolding && holdSessionId === mySession && !isSlideCanceling && holdTopHint) {
+        holdTopHint.textContent = '马上收尾啦，还剩 5 秒…';
       }
     }, 25000);
     holdMaxTimer = setTimeout(() => {
@@ -1686,7 +1699,6 @@
     holdOrbWrap.classList.add('holding');
     holdOrbBtn.classList.add('holding');
     setSlideCancelUi(true, false);
-    holdCaption.textContent = '松开 发送';
     setLiveTranscript('');
 
     clearTimeout(resetTimer);
