@@ -184,31 +184,31 @@ body {
   to { transform: rotate(360deg); }
 }
 
-/* Bottom-left subtle drag-to-delete trash bin */
+/* Bottom-left drag-to-delete trash bin */
 .trash-drop-zone {
   position: absolute;
   left: 16px;
-  bottom: max(18px, env(safe-area-inset-bottom));
+  bottom: max(16px, env(safe-area-inset-bottom));
   z-index: 28;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  border: 1px solid rgba(217, 161, 74, 0.24);
-  background: rgba(255, 253, 249, 0.78);
+  border: 1.5px solid rgba(217, 161, 74, 0.28);
+  background: rgba(255, 253, 249, 0.84);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(168, 76, 62, 0.08);
+  box-shadow: 0 6px 16px rgba(168, 76, 62, 0.11);
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   pointer-events: none;
 }
 
 .trash-drop-zone .trash-icon {
-  width: 17px;
-  height: 17px;
+  width: 23px;
+  height: 23px;
   overflow: visible;
 }
 
