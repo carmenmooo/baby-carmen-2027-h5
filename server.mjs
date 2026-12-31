@@ -950,6 +950,10 @@ async function handleCreateSpace(req, res) {
   try {
     const body = await parseBody(req, 12 * 1024 * 1024);
     const name = String(body.name || '').trim().slice(0, 14);
+    const directPresetId = String(body.presetId || '').trim();
+    const directHairHex = typeof body.hairColorHex === 'string' && /^#[0-9a-f]{6}$/i.test(body.hairColorHex.trim())
+      ? body.hairColorHex.trim()
+      : '';
     const rawGender = String(body.gender || '').trim().toLowerCase();
     const gender = (rawGender === 'male' || rawGender === 'female') ? rawGender : '';
     const photoDataUrl = typeof body.photoDataUrl === 'string' ? body.photoDataUrl : '';
@@ -958,14 +962,14 @@ async function handleCreateSpace(req, res) {
       return sendJson(res, 400, { ok: false, error: '请先填写你的名字' });
     }
 
-    const imgMatch = photoDataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
-    if (!imgMatch) {
-      return sendJson(res, 400, { ok: false, error: '请先上传一张照片' });
-    }
+    const catalog = loadPresetCatalog();
+    const matchedDirectPreset = directPresetId ? catalog.find((p) => p.id === directPresetId) : null;
 
-    const imgBuf = Buffer.from(imgMatch[2].replace(/\s+/g, ''), 'base64');
-    if (!imgBuf.length || imgBuf.length > 8 * 1024 * 1024) {
-      return sendJson(res, 400, { ok: false, error: '图片大小请控制在 8MB 以内' });
+    if (!matchedDirectPreset) {
+      const imgMatch = photoDataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+      if (!imgMatch) {
+        return sendJson(res, 400, { ok: false, error: '请先选择一个喜欢的 3D 形象' });
+      }
     }
 
     const shortId = crypto.randomBytes(4).toString('hex').slice(0, 7);
@@ -976,20 +980,6 @@ async function handleCreateSpace(req, res) {
     const shareIconPath = path.join(spaceDir, 'share-icon.png');
     fs.mkdirSync(spritesDir, { recursive: true });
 
-    const rawUploadPath = path.join(spaceDir, 'upload.bin');
-    const sourcePngPath = path.join(spaceDir, 'source.png');
-    fs.writeFileSync(rawUploadPath, imgBuf);
-
-    try {
-      await runSpriteHelper(['prepare-source', rawUploadPath, sourcePngPath], 10000);
-    } catch {
-      try { fs.copyFileSync(rawUploadPath, sourcePngPath); } catch {}
-    } finally {
-      try { fs.unlinkSync(rawUploadPath); } catch {}
-    }
-
-    // Dynamic preset catalog load (prefers live catalog.json; falls back cleanly to 6 built-in presets)
-    const catalog = loadPresetCatalog();
     let catalogPath = PRESET_CATALOG_PATH;
     if (!fs.existsSync(PRESET_CATALOG_PATH) || catalog === FALLBACK_PRESET_FIGURINES) {
       tempCatalogPath = path.join(spaceDir, '_fallback_catalog.json');
@@ -997,32 +987,63 @@ async function handleCreateSpace(req, res) {
       catalogPath = tempCatalogPath;
     }
 
-    // 1. Analyze uploaded photo: extract real hairColorHex & select best preset (strictly respecting chosen gender)
-    let analyzed = null;
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        const analyzeArgs = ['analyze', sourcePngPath, name, catalogPath];
-        if (gender) analyzeArgs.push(gender);
-        analyzed = await runAnalyzeAndTint(analyzeArgs, 15000);
-        if (analyzed && analyzed.presetId) break;
-      } catch (err) {
-        if (attempt === 2) throw err;
-        await new Promise((r) => setTimeout(r, 120));
+    let presetId = '';
+    let hairColorHex = '';
+    let analysis = null;
+
+    if (matchedDirectPreset) {
+      presetId = matchedDirectPreset.id;
+      hairColorHex = matchedDirectPreset.bald ? '' : directHairHex;
+      analysis = {
+        styleTag: matchedDirectPreset.label || '专属盲盒',
+        warmthPct: 96,
+        cutePct: 99,
+        hairColorHex: hairColorHex || 'original'
+      };
+    } else {
+      const imgMatch = photoDataUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i);
+      const imgBuf = Buffer.from(imgMatch[2].replace(/\s+/g, ''), 'base64');
+      if (!imgBuf.length || imgBuf.length > 8 * 1024 * 1024) {
+        return sendJson(res, 400, { ok: false, error: '图片大小请控制在 8MB 以内' });
       }
+      const rawUploadPath = path.join(spaceDir, 'upload.bin');
+      const sourcePngPath = path.join(spaceDir, 'source.png');
+      fs.writeFileSync(rawUploadPath, imgBuf);
+
+      try {
+        await runSpriteHelper(['prepare-source', rawUploadPath, sourcePngPath], 10000);
+      } catch {
+        try { fs.copyFileSync(rawUploadPath, sourcePngPath); } catch {}
+      } finally {
+        try { fs.unlinkSync(rawUploadPath); } catch {}
+      }
+
+      let analyzed = null;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const analyzeArgs = ['analyze', sourcePngPath, name, catalogPath];
+          if (gender) analyzeArgs.push(gender);
+          analyzed = await runAnalyzeAndTint(analyzeArgs, 15000);
+          if (analyzed && analyzed.presetId) break;
+        } catch (err) {
+          if (attempt === 2) throw err;
+          await new Promise((r) => setTimeout(r, 120));
+        }
+      }
+
+      presetId = analyzed.presetId || catalog[0].id;
+      hairColorHex = analyzed.hairColorHex || '#3a2820';
+      analysis = analyzed.analysis || {
+        styleTag: analyzed.label || '元气盲盒',
+        warmthPct: 92,
+        cutePct: 98,
+        hairColorHex
+      };
     }
 
-    const presetId = analyzed.presetId || catalog[0].id;
-    const hairColorHex = analyzed.hairColorHex || '#3a2820';
-    const analysis = analyzed.analysis || {
-      styleTag: analyzed.label || '元气盲盒',
-      warmthPct: 92,
-      cutePct: 98,
-      hairColorHex
-    };
-
-    // 2. Tint all 4 poses + generate 512x512 share icon (< 0.5s, 100% cloud-standalone)
+    // 2. Render all 4 poses (recolored if hairColorHex provided, or pristine original if empty) + 512x512 share icon
     await runAnalyzeAndTint(
-      ['tint-space', catalogPath, presetId, hairColorHex, spritesDir, shareIconPath],
+      ['tint-space', catalogPath, presetId, hairColorHex || 'original', spritesDir, shareIconPath],
       15000
     );
 
@@ -1297,6 +1318,18 @@ function renderAdminDashboardHtml(ownerKey) {
     if (pathname === '/api/health' && req.method === 'GET') {
       const catalog = loadPresetCatalog();
       return sendJson(res, 200, { ok: true, presets: catalog.length });
+    }
+
+    // 0a. Public preset figurine catalog for fast picker UI
+    if (pathname === '/api/presets' && req.method === 'GET') {
+      const catalog = loadPresetCatalog().map((p) => ({
+        id: p.id,
+        gender: p.gender,
+        hair: p.hair || '',
+        bald: Boolean(p.bald),
+        webp: p.webp || (p.poses && p.poses.idle) || ''
+      }));
+      return sendJson(res, 200, { ok: true, presets: catalog });
     }
 
     // 0b. Owner-only Analytics Dashboard & CSV export (/admin, /api/admin/stats, /api/admin/stats.csv)

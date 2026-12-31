@@ -254,18 +254,17 @@
   const inboxTotalLabel = document.getElementById('inboxTotalLabel');
   const inboxList = document.getElementById('inboxList');
 
-  // Creator modal DOM
+  // Creator modal DOM (Fast 3-Second 3D Figurine Picker)
   const creatorModal = document.getElementById('creatorModal');
   const creatorStepForm = document.getElementById('creatorStepForm');
   const creatorStepMorph = document.getElementById('creatorStepMorph');
   const creatorStepResult = document.getElementById('creatorStepResult');
-  const creatorPhotoInput = document.getElementById('creatorPhotoInput');
-  const photoPreviewRing = document.getElementById('photoPreviewRing');
-  const creatorPhotoPreview = document.getElementById('creatorPhotoPreview');
-  const photoUploadPlaceholder = document.getElementById('photoUploadPlaceholder');
-  const photoUploadHint = document.getElementById('photoUploadHint');
   const creatorNameInput = document.getElementById('creatorNameInput');
   const creatorGenderGroup = document.getElementById('creatorGenderGroup');
+  const hairCatTabs = document.getElementById('hairCatTabs');
+  const avatarPickerGrid = document.getElementById('avatarPickerGrid');
+  const hairColorBar = document.getElementById('hairColorBar');
+  const hairColorDots = document.getElementById('hairColorDots');
   const creatorError = document.getElementById('creatorError');
   const creatorSubmitBtn = document.getElementById('creatorSubmitBtn');
   const morphAvatarShell = document.getElementById('morphAvatarShell');
@@ -306,21 +305,137 @@
   let pendingWishPayload = null;
 
   // Creator state
-  let uploadedPhotoDataUrl = '';
-  let selectedCreatorGender = '';
+  const PICKER_CATEGORIES = {
+    female: [
+      { key: 'long', label: '长发', hairs: ['long_straight', 'long_wavy'] },
+      { key: 'mid', label: '中短发', hairs: ['shoulder', 'bob'] },
+      { key: 'pixie', label: '超短', hairs: ['pixie'] },
+      { key: 'updo', label: '扎发', hairs: ['bun_double', 'bun_single', 'ponytail'] }
+    ],
+    male: [
+      { key: 'short', label: '短发', hairs: ['short_bangs', 'comma_bangs', 'short_nobangs'] },
+      { key: 'buzz', label: '光头/寸头', hairs: ['bald', 'buzz'] },
+      { key: 'curly', label: '卷发/中长', hairs: ['short_curly', 'medium_art'] }
+    ]
+  };
+
+  let presetCatalogCache = [];
+  let selectedCreatorGender = 'female';
+  let selectedHairCatKey = 'long';
+  let selectedPresetId = '';
+  let selectedHairHex = '';
   let createdSpaceResult = null;
   let isCreatingSpace = false;
+
+  async function ensurePresetCatalogLoaded() {
+    if (presetCatalogCache.length > 0) return presetCatalogCache;
+    try {
+      const res = await fetch('/api/presets', { cache: 'no-store' });
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.presets)) {
+        presetCatalogCache = data.presets;
+      }
+    } catch {}
+    return presetCatalogCache;
+  }
+
+  function updateHairColorBarVisibility() {
+    if (!hairColorBar) return;
+    const item = presetCatalogCache.find((p) => p.id === selectedPresetId);
+    hairColorBar.hidden = Boolean(item && item.bald);
+    if (item && item.bald) {
+      selectedHairHex = '';
+    }
+  }
+
+  function renderPickerGrid() {
+    if (!avatarPickerGrid) return;
+    const cats = PICKER_CATEGORIES[selectedCreatorGender] || PICKER_CATEGORIES.female;
+    const cat = cats.find((c) => c.key === selectedHairCatKey) || cats[0];
+    const items = presetCatalogCache.filter(
+      (p) => p.gender === selectedCreatorGender && cat.hairs.includes(p.hair)
+    );
+
+    if (!items.some((p) => p.id === selectedPresetId)) {
+      selectedPresetId = items[0] ? items[0].id : '';
+    }
+
+    avatarPickerGrid.innerHTML = '';
+    items.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'avatar-pick-card' + (item.id === selectedPresetId ? ' active' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', item.id === selectedPresetId ? 'true' : 'false');
+      const img = document.createElement('img');
+      img.src = item.webp;
+      img.alt = '';
+      img.loading = 'lazy';
+      btn.appendChild(img);
+      btn.addEventListener('click', () => {
+        selectedPresetId = item.id;
+        avatarPickerGrid.querySelectorAll('.avatar-pick-card').forEach((el) => {
+          const on = el === btn;
+          el.classList.toggle('active', on);
+          el.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        updateHairColorBarVisibility();
+        creatorError.hidden = true;
+      });
+      avatarPickerGrid.appendChild(btn);
+    });
+    updateHairColorBarVisibility();
+  }
+
+  function renderHairCatTabs() {
+    if (!hairCatTabs) return;
+    const cats = PICKER_CATEGORIES[selectedCreatorGender] || PICKER_CATEGORIES.female;
+    if (!cats.some((c) => c.key === selectedHairCatKey)) {
+      selectedHairCatKey = cats[0].key;
+    }
+    hairCatTabs.innerHTML = '';
+    cats.forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hair-cat-tab' + (cat.key === selectedHairCatKey ? ' active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', cat.key === selectedHairCatKey ? 'true' : 'false');
+      btn.textContent = cat.label;
+      btn.addEventListener('click', () => {
+        selectedHairCatKey = cat.key;
+        renderHairCatTabs();
+        renderPickerGrid();
+      });
+      hairCatTabs.appendChild(btn);
+    });
+  }
 
   if (creatorGenderGroup) {
     creatorGenderGroup.querySelectorAll('.gender-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        selectedCreatorGender = btn.dataset.gender || '';
+        selectedCreatorGender = btn.dataset.gender || 'female';
         creatorGenderGroup.querySelectorAll('.gender-pill').forEach((b) => {
           const active = b === btn;
           b.classList.toggle('active', active);
           b.setAttribute('aria-checked', active ? 'true' : 'false');
         });
+        selectedHairCatKey = PICKER_CATEGORIES[selectedCreatorGender][0].key;
+        renderHairCatTabs();
+        renderPickerGrid();
         creatorError.hidden = true;
+      });
+    });
+  }
+
+  if (hairColorDots) {
+    hairColorDots.querySelectorAll('.hair-dot').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        selectedHairHex = dot.dataset.hex || '';
+        hairColorDots.querySelectorAll('.hair-dot').forEach((d) => {
+          const on = d === dot;
+          d.classList.toggle('active', on);
+          d.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
       });
     });
   }
@@ -1805,72 +1920,37 @@
     return new Promise((r) => setTimeout(r, ms));
   }
 
-  async function runPlayfulMorphAnimation(photoUrl, spacePromise) {
-    morphSourceImg.src = photoUrl;
-    morphResultImg.src = '';
-    morphAvatarShell.className = 'morph-avatar-shell';
-    mmCute.textContent = '扫描中';
-    mmWarm.textContent = '解析中';
-    mmStyle.textContent = '匹配中';
-    morphProgressFill.style.width = '6%';
-    morphPercentText.textContent = '6%';
-    morphStageText.textContent = '正在扫描发丝轮廓与元气表情…';
+  async function runFastRevealAnimation(previewSrc, spacePromise) {
+    morphSourceImg.src = previewSrc;
+    morphResultImg.src = previewSrc;
+    morphAvatarShell.className = 'morph-avatar-shell morphing';
+    mmCute.textContent = '99%';
+    mmWarm.textContent = '98%';
+    mmStyle.textContent = '定制中';
+    morphProgressFill.style.width = '28%';
+    morphPercentText.textContent = '28%';
+    morphStageText.textContent = '正在准备你的专属 3D 小人与 4 套动作…';
 
-    await sleep(600);
-    morphProgressFill.style.width = '24%';
-    morphPercentText.textContent = '24%';
-    mmCute.textContent = '96%';
-    await sleep(650);
-
-    const data = await spacePromise;
-    const analysis = data.analysis || { cutePct: 98, warmthPct: 92, styleTag: '元气盲盒' };
-    morphResultImg.src = data.posterSprite || (data.sprites && data.sprites.idle) || '/assets/presets/girl_long.webp';
-
-    mmCute.textContent = `${analysis.cutePct}%`;
-    mmWarm.textContent = `${analysis.warmthPct}%`;
-    mmStyle.textContent = analysis.styleTag;
-    morphStageText.textContent = '正在揉进 3D 盲盒光感与 Q 弹比例…';
-    morphAvatarShell.classList.add('morphing');
-    morphProgressFill.style.width = '56%';
-    morphPercentText.textContent = '56%';
-    await sleep(850);
-
-    morphStageText.textContent = '正在点亮 2027 新年星光与专属二维码…';
-    morphProgressFill.style.width = '84%';
-    morphPercentText.textContent = '84%';
-    await sleep(800);
-
+    const [data] = await Promise.all([spacePromise, sleep(650)]);
+    const finalSrc = data.posterSprite || (data.sprites && data.sprites.idle) || previewSrc;
+    morphResultImg.src = finalSrc;
+    mmStyle.textContent = (data.analysis && data.analysis.styleTag) || '已就绪';
     morphAvatarShell.classList.remove('morphing');
     morphAvatarShell.classList.add('revealed');
     morphProgressFill.style.width = '100%';
     morphPercentText.textContent = '100%';
-    morphStageText.textContent = '变身完成！专属 3D 迷你小人已登场 ✨';
+    morphStageText.textContent = '专属 2027 祝福小人已就绪 ✨';
     playChime([523, 659, 784, 1046], 'sine');
-    await sleep(850);
-
+    await sleep(600);
     return data;
   }
 
-  openCreatorBtn.addEventListener('click', () => {
+  openCreatorBtn.addEventListener('click', async () => {
     resetCreatorModal();
     openModal(creatorModal);
-  });
-
-  creatorPhotoInput.addEventListener('change', async () => {
-    const file = creatorPhotoInput.files && creatorPhotoInput.files[0];
-    if (!file) return;
-    creatorError.hidden = true;
-    try {
-      const dataUrl = await resizeImageFileToDataUrl(file, 640);
-      uploadedPhotoDataUrl = dataUrl;
-      creatorPhotoPreview.src = dataUrl;
-      creatorPhotoPreview.hidden = false;
-      photoUploadPlaceholder.hidden = true;
-      photoPreviewRing.classList.add('has-photo');
-      photoUploadHint.textContent = '已选择照片 · 点击可更换';
-    } catch (err) {
-      showCreatorError(err.message || '图片读取失败，请换一张照片试试');
-    }
+    await ensurePresetCatalogLoaded();
+    renderHairCatTabs();
+    renderPickerGrid();
   });
 
   creatorSubmitBtn.addEventListener('click', async () => {
@@ -1878,8 +1958,8 @@
     creatorError.hidden = true;
 
     const name = creatorNameInput.value.trim();
-    if (!uploadedPhotoDataUrl) {
-      showCreatorError('请先上传一张你的照片');
+    if (!selectedPresetId) {
+      showCreatorError('请先挑一个喜欢的 3D 形象');
       return;
     }
     if (!name) {
@@ -1887,10 +1967,9 @@
       showCreatorError('请填写你的名字');
       return;
     }
-    if (!selectedCreatorGender) {
-      showCreatorError('请先选择性别（女生 / 男生）');
-      return;
-    }
+
+    const pickedItem = presetCatalogCache.find((p) => p.id === selectedPresetId);
+    const previewSrc = (pickedItem && pickedItem.webp) || '/assets/presets/girl_bob.webp';
 
     isCreatingSpace = true;
     creatorSubmitBtn.disabled = true;
@@ -1906,8 +1985,8 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               name,
-              gender: selectedCreatorGender,
-              photoDataUrl: uploadedPhotoDataUrl
+              presetId: selectedPresetId,
+              hairColorHex: selectedHairHex
             })
           });
           const data = await res.json().catch(() => ({}));
@@ -1916,13 +1995,13 @@
         } catch (err) {
           lastErr = err;
         }
-        await sleep(300);
+        await sleep(250);
       }
       throw lastErr || new Error('网络开小差了，请重试');
     })();
 
     try {
-      const data = await runPlayfulMorphAnimation(uploadedPhotoDataUrl, createSpaceRequest);
+      const data = await runFastRevealAnimation(previewSrc, createSpaceRequest);
       createdSpaceResult = data;
       try {
         localStorage.setItem(`blessing_2027_owner_${data.spaceId}`, data.ownerToken || '');

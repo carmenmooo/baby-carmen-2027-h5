@@ -1274,6 +1274,118 @@ body {
   transform: scale(0.97);
 }
 
+/* Fast 3-Second 3D Figurine Picker (No Photo Upload) */
+.picker-gender-group {
+  margin-bottom: 10px;
+}
+
+.hair-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 11px;
+}
+
+.hair-cat-tab {
+  border: none;
+  border-radius: 999px;
+  padding: 5px 13px;
+  background: #F7ECE4;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hair-cat-tab.active {
+  background: var(--ink-primary);
+  color: #FFFFFF;
+}
+
+.avatar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+  margin-bottom: 11px;
+}
+
+.avatar-pick-card {
+  position: relative;
+  border: 1.5px solid #F1E2D8;
+  border-radius: 15px;
+  background: #FFFFFF;
+  padding: 6px 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 98px;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.avatar-pick-card:active {
+  transform: scale(0.96);
+}
+
+.avatar-pick-card.active {
+  border-color: var(--festive-red);
+  background: #FFF4F2;
+  box-shadow: 0 6px 14px rgba(232, 85, 90, 0.16);
+}
+
+.avatar-pick-card img {
+  max-width: 100%;
+  max-height: 86px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.hair-color-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hair-color-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.hair-color-dots {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.hair-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(74, 39, 34, 0.2);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.hair-dot.dot-orig {
+  background: conic-gradient(#5A3A28 0 120deg, #D9A14A 120deg 240deg, #2B2422 240deg 360deg);
+}
+
+.hair-dot.active {
+  transform: scale(1.16);
+  box-shadow: 0 0 0 2.2px var(--festive-red);
+}
+
 .creator-field-label {
   display: block;
   margin-bottom: 6px;

@@ -169,7 +169,52 @@ def extract_photo_features(photo_path: str, name: str):
         hr, hg, hb = (48.0, 38.0, 34.0)
 
     hair_rgb = (hr, hg, hb)
+    # Prevent ceiling specular glare from washing natural black hair into light slate-gray
+    h_max, h_min = max(hr, hg, hb), min(hr, hg, hb)
+    h_lum = 0.299 * hr + 0.587 * hg + 0.114 * hb
+    if (h_max - h_min) < 18 and h_lum < 105:
+        hr, hg, hb = (hr * 0.52, hg * 0.50, hb * 0.48)
+        hair_rgb = (hr, hg, hb)
     hair_hex = rgb_to_hex(hr, hg, hb)
+
+    # 1b. Dominant clothing color directly below detected face/neck (ignores hands & white walls!)
+    cloth_y1 = min(h - 1, int(fy2 + fh * 0.22))
+    cloth_y2 = min(h, int(fy2 + fh * 1.40))
+    cloth_x1 = max(0, int(fx1 - fw * 0.65))
+    cloth_x2 = min(w, int(fx2 + fw * 0.65))
+    cloth_samples = []
+    for y in range(cloth_y1, cloth_y2):
+        for x in range(cloth_x1, cloth_x2):
+            r, g, b = px[x, y]
+            if is_skin_pixel(r, g, b):
+                continue
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            if lum > 236:  # skip pure white wall background
+                continue
+            _, cl, cs = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+            cloth_samples.append((r, g, b, lum, cs))
+
+    # Prefer representative clothing color (if patterned/plaid like navy+red+gray, pick saturated non-black signature block!)
+    colored_cloth = [p for p in cloth_samples if p[4] >= 0.16 and 28 <= p[3] <= 215]
+    if len(colored_cloth) >= max(20, int(len(cloth_samples) * 0.18)):
+        # Sort by saturation*mid-lightness to pick the dominant signature clothing hue block
+        colored_cloth.sort(key=lambda t: t[4], reverse=True)
+        top_band = colored_cloth[: max(12, int(len(colored_cloth) * 0.45))]
+        or_ = sum(p[0] for p in top_band) / len(top_band)
+        og_ = sum(p[1] for p in top_band) / len(top_band)
+        ob_ = sum(p[2] for p in top_band) / len(top_band)
+        outfit_hex = rgb_to_hex(or_, og_, ob_)
+    elif cloth_samples:
+        cloth_samples.sort(key=lambda t: t[3])
+        lo_c = int(len(cloth_samples) * 0.25)
+        hi_c = max(lo_c + 1, int(len(cloth_samples) * 0.65))
+        mid_c = cloth_samples[lo_c:hi_c]
+        or_ = sum(p[0] for p in mid_c) / len(mid_c)
+        og_ = sum(p[1] for p in mid_c) / len(mid_c)
+        ob_ = sum(p[2] for p in mid_c) / len(mid_c)
+        outfit_hex = rgb_to_hex(or_, og_, ob_)
+    else:
+        outfit_hex = ""
 
     # 2. Forehead bangs detection (top 22% of face box)
     fh_y1 = fy1
@@ -235,6 +280,7 @@ def extract_photo_features(photo_path: str, name: str):
 
     return {
         "hairColorHex": hair_hex,
+        "outfitColorHex": outfit_hex,
         "crownHairRatio": round(crown_hair_ratio, 3),
         "bangsRatio": round(bangs_ratio, 3),
         "sideHairRatio": round(side_hair_ratio, 3),
@@ -341,39 +387,29 @@ def pick_best_preset(catalog, features, name: str, explicit_gender: str = "", vi
     return best
 
 
-def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str, out_png: str):
-    """
-    Recolor ONLY the hair mask region to match `hair_hex` while preserving
-    original 3D hair strand specular highlights and shadow depth!
-    Vectorized via Pillow C-level LUTs & histogram (<40ms per pose, zero extra deps).
-    """
-    base = Image.open(src_png).convert("RGBA")
-    if not mask_png or not os.path.exists(mask_png) or os.path.getsize(mask_png) == 0:
-        base.save(out_webp, "WEBP", quality=86, method=3)
-        base.save(out_png, "PNG", compress_level=1)
-        return
+def apply_mask_tint(rgb_img, mask_png: str, target_hex: str, strength: float = 0.88, min_l: float = 0.14, max_l: float = 0.76):
+    """Recolor a masked region cleanly to target_hex while preserving 3D lighting & fabric/hair folds."""
+    if not target_hex or not mask_png or not os.path.exists(mask_png) or os.path.getsize(mask_png) == 0:
+        return rgb_img
 
     mask = Image.open(mask_png).convert("L")
-    if mask.size != base.size:
-        mask = mask.resize(base.size, Image.Resampling.BILINEAR)
+    if mask.size != rgb_img.size:
+        mask = mask.resize(rgb_img.size, Image.Resampling.BILINEAR)
 
-    tr, tg, tb = hex_to_rgb(hair_hex)
+    tr, tg, tb = hex_to_rgb(target_hex)
     th, tl, ts = colorsys.rgb_to_hls(tr / 255.0, tg / 255.0, tb / 255.0)
 
-    target_l_mid = max(0.14, min(0.76, tl))
-    target_s = max(0.06, min(0.78, ts * 1.08))
+    target_l_mid = max(min_l, min(max_l, tl))
+    target_s = max(0.05, min(0.78, ts * 1.06))
 
-    alpha = base.getchannel("A")
-    rgb = base.convert("RGB")
-    gray = rgb.convert("L")
-
-    hair_region = mask.point(lambda m: 255 if m > 140 else 0)
-    hist = gray.histogram(hair_region)
+    gray = rgb_img.convert("L")
+    region = mask.point(lambda m: 255 if m > 140 else 0)
+    hist = gray.histogram(region)
     total_px = sum(hist)
     if total_px > 0:
         half = total_px // 2
         acc = 0
-        med_bin = 107
+        med_bin = 120
         for i, c in enumerate(hist):
             acc += c
             if acc >= half:
@@ -381,8 +417,8 @@ def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str
                 break
         src_l_mid = med_bin / 255.0
     else:
-        src_l_mid = 0.42
-    src_l_mid = max(0.18, min(0.75, src_l_mid))
+        src_l_mid = 0.48
+    src_l_mid = max(0.18, min(0.78, src_l_mid))
 
     lut_r = [0] * 256
     lut_g = [0] * 256
@@ -390,19 +426,31 @@ def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str
     for v in range(256):
         sl = v / 255.0
         rel = sl / src_l_mid
-        new_l = max(0.05, min(0.92, target_l_mid * (0.35 + 0.65 * rel)))
-        eff_s = target_s * (0.65 if new_l > 0.72 else 1.0)
+        new_l = max(0.06, min(0.94, target_l_mid * (0.34 + 0.66 * rel)))
+        eff_s = target_s * (0.68 if new_l > 0.74 else 1.0)
         nr, ng, nb = colorsys.hls_to_rgb(th, new_l, eff_s)
         lut_r[v] = clamp(nr * 255.0)
         lut_g[v] = clamp(ng * 255.0)
         lut_b[v] = clamp(nb * 255.0)
 
     tinted_rgb = Image.merge("RGB", (gray.point(lut_r), gray.point(lut_g), gray.point(lut_b)))
-    blend_mask = mask.point(lambda m: int(m * 0.88))
-    out_rgb = Image.composite(tinted_rgb, rgb, blend_mask)
+    blend_mask = mask.point(lambda m: int(m * strength))
+    return Image.composite(tinted_rgb, rgb_img, blend_mask)
+
+
+def tint_hair_and_outfit(src_png: str, hair_mask_png: str, hair_hex: str, outfit_mask_png: str, outfit_hex: str, out_webp: str, out_png: str):
+    """Recolor BOTH hair & upper garment cleanly while preserving 100% of 3D shading and skin/eyes."""
+    base = Image.open(src_png).convert("RGBA")
+    alpha = base.getchannel("A")
+    out_rgb = base.convert("RGB")
+
+    if hair_mask_png and hair_hex and hair_hex != "original":
+        out_rgb = apply_mask_tint(out_rgb, hair_mask_png, hair_hex, strength=0.92, min_l=0.12, max_l=0.76)
+    if outfit_mask_png and outfit_hex:
+        out_rgb = apply_mask_tint(out_rgb, outfit_mask_png, outfit_hex, strength=0.86, min_l=0.16, max_l=0.82)
+
     out_rgba = out_rgb.convert("RGBA")
     out_rgba.putalpha(alpha)
-
     out_rgba.save(out_webp, "WEBP", quality=86, method=3)
     out_rgba.save(out_png, "PNG", compress_level=1)
 
@@ -431,18 +479,20 @@ def cmd_analyze(photo_path, name, catalog_path, extra_arg=None):
         "gender": preset.get("gender", explicit_gender or ""),
         "bald": bool(preset.get("bald")),
         "hairColorHex": features["hairColorHex"],
+        "outfitColorHex": features.get("outfitColorHex", ""),
         "features": features,
         "analysis": {
             "styleTag": preset["label"],
             "warmthPct": features["warmthPct"],
             "cutePct": features["cutePct"],
             "hairColorHex": features["hairColorHex"],
+            "outfitColorHex": features.get("outfitColorHex", ""),
         },
     }
     print(json.dumps(out, ensure_ascii=False))
 
 
-def cmd_tint_space(catalog_path, preset_id, hair_hex, out_sprites_dir, share_icon_out):
+def cmd_tint_space(catalog_path, preset_id, hair_hex, out_sprites_dir, share_icon_out, outfit_hex=""):
     with open(catalog_path, "r", encoding="utf-8") as f:
         catalog = json.load(f)
     preset = next((p for p in catalog if p["id"] == preset_id), catalog[0])
@@ -451,6 +501,7 @@ def cmd_tint_space(catalog_path, preset_id, hair_hex, out_sprites_dir, share_ico
 
     poses = preset.get("poses", {"idle": preset["webp"]})
     masks = preset.get("hairMasks", {"idle": preset.get("hairMask", "")})
+    outfit_masks = preset.get("outfitMasks", {})
 
     rendered_cache = {}
     for pose in ("idle", "cute", "progress", "rich"):
@@ -460,17 +511,19 @@ def cmd_tint_space(catalog_path, preset_id, hair_hex, out_sprites_dir, share_ico
         if not os.path.exists(src_png) or os.path.getsize(src_png) == 0:
             src_png = os.path.join(PUBLIC_DIR, preset["png"].lstrip("/"))
         rel_mask = masks.get(pose) or masks.get("idle", "")
-        mask_png = "" if is_bald else os.path.join(PUBLIC_DIR, rel_mask.lstrip("/"))
+        hair_mask_png = "" if is_bald else os.path.join(PUBLIC_DIR, rel_mask.lstrip("/"))
+        rel_omask = outfit_masks.get(pose) or outfit_masks.get("idle", "")
+        outfit_mask_png = os.path.join(PUBLIC_DIR, rel_omask.lstrip("/")) if rel_omask else ""
 
         out_webp = os.path.join(out_sprites_dir, f"baby_{pose}.webp")
         out_png = os.path.join(out_sprites_dir, f"baby_{pose}.png")
-        cache_key = (src_png, mask_png)
+        cache_key = (src_png, hair_mask_png, outfit_mask_png)
         if cache_key in rendered_cache:
             prev_webp, prev_png = rendered_cache[cache_key]
             shutil.copyfile(prev_webp, out_webp)
             shutil.copyfile(prev_png, out_png)
         else:
-            tint_hair_on_image(src_png, mask_png, hair_hex, out_webp, out_png)
+            tint_hair_and_outfit(src_png, hair_mask_png, hair_hex, outfit_mask_png, outfit_hex, out_webp, out_png)
             rendered_cache[cache_key] = (out_webp, out_png)
 
     idle_tinted = Image.open(os.path.join(out_sprites_dir, "baby_idle.png")).convert("RGBA")
@@ -478,7 +531,7 @@ def cmd_tint_space(catalog_path, preset_id, hair_hex, out_sprites_dir, share_ico
     idle_tinted.thumbnail((460, 460), Image.Resampling.LANCZOS)
     bg.paste(idle_tinted, ((512 - idle_tinted.width) // 2, (512 - idle_tinted.height) // 2 + 12), idle_tinted)
     bg.convert("RGB").save(share_icon_out, "PNG", compress_level=2)
-    print(json.dumps({"ok": True, "presetId": preset["id"], "hairColorHex": hair_hex}))
+    print(json.dumps({"ok": True, "presetId": preset["id"], "hairColorHex": hair_hex, "outfitColorHex": outfit_hex}))
 
 
 if __name__ == "__main__":
@@ -486,6 +539,6 @@ if __name__ == "__main__":
     if cmd == "analyze":
         cmd_analyze(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else None)
     elif cmd == "tint-space":
-        cmd_tint_space(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6])
+        cmd_tint_space(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7] if len(sys.argv) > 7 else "")
     else:
         raise SystemExit(f"Unknown command: {cmd}")
