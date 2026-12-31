@@ -224,6 +224,9 @@
   const magicBurstRing = document.getElementById('magicBurstRing');
 
   const holdOrbWrap = document.getElementById('holdOrbWrap');
+  const slideCancelZone = document.getElementById('slideCancelZone');
+  const slideCancelPill = document.getElementById('slideCancelPill');
+  const slideCancelText = document.getElementById('slideCancelText');
   const trashDropZone = document.getElementById('trashDropZone');
   const bgmAudio = document.getElementById('bgmAudio');
   const bgmToggleBtn = document.getElementById('bgmToggleBtn');
@@ -1584,14 +1587,57 @@
   let isSubmittingWish = false;
   let isGettingMic = false;
   let holdSessionId = 0;
+  let holdStartY = 0;
+  let holdPointerId = null;
+  let isSlideCanceling = false;
   const MIN_HOLD_MS = 1000;
+
+  function setSlideCancelUi(visible, hot) {
+    if (!slideCancelZone) return;
+    slideCancelZone.classList.toggle('visible', Boolean(visible));
+    slideCancelZone.classList.toggle('hot', Boolean(visible && hot));
+    slideCancelZone.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (slideCancelText) {
+      slideCancelText.textContent = hot ? '松开 取消录音' : '下滑取消';
+    }
+    holdOrbWrap.classList.toggle('canceling', Boolean(visible && hot));
+    holdOrbBtn.classList.toggle('canceling', Boolean(visible && hot));
+  }
+
+  function isPointerInSlideCancel(clientY) {
+    if (clientY - holdStartY >= 52) return true;
+    if (slideCancelPill) {
+      const r = slideCancelPill.getBoundingClientRect();
+      if (r.height > 0 && clientY >= r.top - 22) return true;
+    }
+    return false;
+  }
+
+  function onHoldPointerMove(ev) {
+    if (!isHolding) return;
+    if (holdPointerId !== null && ev.pointerId !== holdPointerId) return;
+    ev.preventDefault();
+    const nextCancel = isPointerInSlideCancel(ev.clientY);
+    if (nextCancel !== isSlideCanceling) {
+      isSlideCanceling = nextCancel;
+      setSlideCancelUi(true, isSlideCanceling);
+      holdCaption.textContent = isSlideCanceling ? '松开取消录音' : '松开 发送';
+      if (isSlideCanceling && navigator.vibrate) {
+        try { navigator.vibrate(14); } catch {}
+      }
+    }
+  }
 
   function abortHoldQuietly(bubbleMsg) {
     isHolding = false;
     isGettingMic = false;
+    isSlideCanceling = false;
+    holdPointerId = null;
     holdSessionId++;
+    window.removeEventListener('pointermove', onHoldPointerMove);
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
+    setSlideCancelUi(false, false);
     holdOrbWrap.classList.remove('holding');
     holdOrbBtn.classList.remove('holding');
     holdCaption.textContent = '按住说一句 2027 祝福';
@@ -1616,16 +1662,22 @@
     e.preventDefault();
     if (isHolding) return;
     isHolding = true;
+    isSlideCanceling = false;
+    holdStartY = typeof e.clientY === 'number' ? e.clientY : 0;
+    holdPointerId = e.pointerId !== undefined ? e.pointerId : null;
     const mySession = ++holdSessionId;
     suspendBgm('record');
     recognizedText = '';
     audioChunks = [];
     recordStartedAt = Date.now();
+    window.addEventListener('pointermove', onHoldPointerMove, { passive: false });
 
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
     holdWarnTimer = setTimeout(() => {
-      if (isHolding && holdSessionId === mySession) holdCaption.textContent = '马上收尾啦，还剩 5 秒…';
+      if (isHolding && holdSessionId === mySession && !isSlideCanceling) {
+        holdCaption.textContent = '马上收尾啦，还剩 5 秒…';
+      }
     }, 25000);
     holdMaxTimer = setTimeout(() => {
       if (isHolding && holdSessionId === mySession) endHold(null);
@@ -1633,7 +1685,8 @@
 
     holdOrbWrap.classList.add('holding');
     holdOrbBtn.classList.add('holding');
-    holdCaption.textContent = '正在听你说 2027 祝福，松开即送出';
+    setSlideCancelUi(true, false);
+    holdCaption.textContent = '松开 发送';
     setLiveTranscript('');
 
     clearTimeout(resetTimer);
@@ -1694,9 +1747,16 @@
   async function endHold(e) {
     if (!isHolding) return;
     if (e) e.preventDefault();
+    window.removeEventListener('pointermove', onHoldPointerMove);
 
     const now = Date.now();
     const heldMs = now - recordStartedAt;
+
+    // Slide-down-to-cancel: discard recording cleanly and let user re-record anytime
+    if (isSlideCanceling) {
+      abortHoldQuietly('');
+      return;
+    }
 
     // If first-time mic permission popup is currently open when touch ends/cancels, abort silently (never accidentally record)
     if (isGettingMic) {
@@ -1711,12 +1771,15 @@
     }
 
     isHolding = false;
+    isSlideCanceling = false;
+    holdPointerId = null;
     holdSessionId++;
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
 
     const elapsedSec = Math.max(1, Math.min(30, Math.round(heldMs / 1000)));
 
+    setSlideCancelUi(false, false);
     holdOrbWrap.classList.remove('holding');
     holdOrbBtn.classList.remove('holding');
     holdCaption.textContent = '按住说一句 2027 祝福';

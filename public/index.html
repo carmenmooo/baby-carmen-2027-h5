@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/png" href="/assets/share-icon.png" />
   <link rel="apple-touch-icon" href="/assets/share-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261231y" />
+  <link rel="stylesheet" href="/styles.css?v=20261231z" />
 </head>
 <body>
   <main class="app-shell" id="appShell">
@@ -120,6 +120,14 @@
         <p class="live-transcript" id="liveTranscript" aria-live="polite"></p>
       </div>
     </section>
+
+    <!-- WeChat-style Slide-Down-to-Cancel Recording Zone (appears only while holding) -->
+    <div class="slide-cancel-zone" id="slideCancelZone" aria-hidden="true">
+      <div class="slide-cancel-pill" id="slideCancelPill">
+        <span class="slide-cancel-x" aria-hidden="true">✕</span>
+        <span class="slide-cancel-text" id="slideCancelText">下滑取消</span>
+      </div>
+    </div>
 
     <!-- Bottom-left drag-to-delete trash bin -->
     <div class="trash-drop-zone" id="trashDropZone" aria-label="拖到这里删除自己的祝福">
@@ -319,7 +327,7 @@
     </div>
   </div>
 
-  <script src="/vendor/qrcode.js?v=20261231y"></script>
-  <script src="/app.js?v=20261231y"></script>
+  <script src="/vendor/qrcode.js?v=20261231z"></script>
+  <script src="/app.js?v=20261231z"></script>
 </body>
 </html>
