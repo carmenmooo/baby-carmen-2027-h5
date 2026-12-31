@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/png" href="/assets/share-icon.png" />
   <link rel="apple-touch-icon" href="/assets/share-icon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261231k" />
+  <link rel="stylesheet" href="/styles.css?v=20261231n" />
 </head>
 <body>
   <main class="app-shell" id="appShell">
@@ -37,6 +37,21 @@
 
     <!-- Particle Canvas -->
     <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+    <!-- Subtle BGM Control -->
+    <audio id="bgmAudio" src="/assets/bgm.m4a" loop preload="auto" playsinline webkit-playsinline></audio>
+    <button
+      class="bgm-toggle-btn"
+      id="bgmToggleBtn"
+      type="button"
+      aria-label="背景轻音乐开关"
+      aria-pressed="true"
+    >
+      <svg class="bgm-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 17.5a2.5 2.5 0 1 1-1.6-2.33V6.8l9-1.8v8.5a2.5 2.5 0 1 1-1.6-2.33V7.3l-5.8 1.16v9.04Z" fill="currentColor" />
+      </svg>
+      <span class="bgm-slash" aria-hidden="true"></span>
+    </button>
 
     <!-- Header: Minimal Festive Title -->
     <header class="hero-header">
@@ -196,7 +211,6 @@
         <div class="hair-color-bar" id="hairColorBar">
           <span class="hair-color-label">发色</span>
           <div class="hair-color-dots" id="hairColorDots" role="radiogroup" aria-label="选择发色">
-            <button type="button" class="hair-dot dot-orig active" data-hex="" aria-label="原发色" aria-checked="true"></button>
             <button type="button" class="hair-dot" data-hex="#232020" style="background:#232020" aria-label="自然黑" aria-checked="false"></button>
             <button type="button" class="hair-dot" data-hex="#4E3325" style="background:#4E3325" aria-label="深栗棕" aria-checked="false"></button>
             <button type="button" class="hair-dot" data-hex="#8D5B38" style="background:#8D5B38" aria-label="焦糖棕" aria-checked="false"></button>
@@ -283,7 +297,7 @@
     </div>
   </div>
 
-  <script src="/vendor/qrcode.js?v=20261231k"></script>
-  <script src="/app.js?v=20261231k"></script>
+  <script src="/vendor/qrcode.js?v=20261231n"></script>
+  <script src="/app.js?v=20261231n"></script>
 </body>
 </html>

@@ -1327,7 +1327,8 @@ function renderAdminDashboardHtml(ownerKey) {
         gender: p.gender,
         hair: p.hair || '',
         bald: Boolean(p.bald),
-        webp: p.webp || (p.poses && p.poses.idle) || ''
+        webp: p.webp || (p.poses && p.poses.idle) || '',
+        hairMask: p.bald ? '' : (p.hairMask || (p.hairMasks && p.hairMasks.idle) || '')
       }));
       return sendJson(res, 200, { ok: true, presets: catalog });
     }
@@ -1617,11 +1618,37 @@ function renderAdminDashboardHtml(ownerKey) {
 
     const ext = path.extname(filePath).toLowerCase();
     const noCacheExts = new Set(['.html', '.js', '.css']);
+    const mediaExts = new Set(['.m4a', '.mp3', '.mp4', '.wav', '.ogg', '.webm']);
+    const stat = fs.statSync(filePath);
+    const total = stat.size;
+    const contentType = MIME[ext] || 'application/octet-stream';
+    const cacheControl = noCacheExts.has(ext)
+      ? 'no-store, no-cache, must-revalidate'
+      : 'public, max-age=86400';
+
+    if (mediaExts.has(ext) && req.headers.range) {
+      const rangeMatch = String(req.headers.range).match(/bytes=(\d+)-(\d*)/);
+      if (rangeMatch) {
+        const start = Math.min(total - 1, Number(rangeMatch[1]) || 0);
+        const end = rangeMatch[2] ? Math.min(total - 1, Number(rangeMatch[2])) : total - 1;
+        const chunkSize = Math.max(0, end - start + 1);
+        res.writeHead(206, {
+          'Content-Type': contentType,
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': chunkSize,
+          'Cache-Control': cacheControl
+        });
+        if (req.method === 'HEAD') return res.end();
+        return fs.createReadStream(filePath, { start, end }).pipe(res);
+      }
+    }
+
     res.writeHead(200, {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': noCacheExts.has(ext)
-        ? 'no-store, no-cache, must-revalidate'
-        : 'public, max-age=86400'
+      'Content-Type': contentType,
+      'Content-Length': total,
+      ...(mediaExts.has(ext) ? { 'Accept-Ranges': 'bytes' } : {}),
+      'Cache-Control': cacheControl
     });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(filePath).pipe(res);

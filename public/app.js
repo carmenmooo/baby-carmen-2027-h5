@@ -224,6 +224,107 @@
   const magicBurstRing = document.getElementById('magicBurstRing');
 
   const holdOrbWrap = document.getElementById('holdOrbWrap');
+  const bgmAudio = document.getElementById('bgmAudio');
+  const bgmToggleBtn = document.getElementById('bgmToggleBtn');
+
+  // ===== Gentle Light-Music BGM Controller (Auto-play + WeChat Unlock + Auto-pause during Voice/Recording) =====
+  const BGM_TARGET_VOL = 0.32;
+  const bgmSuspends = new Set();
+  let bgmUserMuted = false;
+
+  function syncBgmUi() {
+    if (!bgmToggleBtn || !bgmAudio) return;
+    const isPlaying = !bgmAudio.paused && !bgmUserMuted;
+    bgmToggleBtn.classList.toggle('playing', isPlaying);
+    bgmToggleBtn.classList.toggle('muted', bgmUserMuted);
+    bgmToggleBtn.setAttribute('aria-pressed', bgmUserMuted ? 'false' : 'true');
+  }
+
+  function tryStartBgm() {
+    if (!bgmAudio || bgmUserMuted || bgmSuspends.size > 0 || document.hidden) {
+      syncBgmUi();
+      return;
+    }
+    bgmAudio.volume = BGM_TARGET_VOL;
+    const p = bgmAudio.play();
+    if (p && typeof p.then === 'function') {
+      p.then(syncBgmUi).catch(() => syncBgmUi());
+    } else {
+      syncBgmUi();
+    }
+  }
+
+  function suspendBgm(reason) {
+    bgmSuspends.add(reason);
+    if (bgmAudio && !bgmAudio.paused) {
+      try { bgmAudio.pause(); } catch {}
+    }
+    syncBgmUi();
+  }
+
+  function resumeBgm(reason) {
+    bgmSuspends.delete(reason);
+    if (bgmSuspends.size === 0 && !bgmUserMuted && !document.hidden) {
+      tryStartBgm();
+    } else {
+      syncBgmUi();
+    }
+  }
+
+  if (bgmAudio) {
+    bgmAudio.volume = BGM_TARGET_VOL;
+    bgmAudio.addEventListener('play', syncBgmUi);
+    bgmAudio.addEventListener('pause', syncBgmUi);
+
+    // 1. Immediate autoplay attempt on load
+    tryStartBgm();
+
+    // 2. Official WeChat WebView autoplay hook (iOS & Android WeChat)
+    document.addEventListener('WeixinJSBridgeReady', () => {
+      tryStartBgm();
+    }, false);
+    if (window.WeixinJSBridge && typeof window.WeixinJSBridge.invoke === 'function') {
+      try {
+        window.WeixinJSBridge.invoke('getNetworkType', {}, () => tryStartBgm());
+      } catch {}
+    }
+
+    // 3. Seamless first-gesture fallback for Safari/Chrome when autoplay is initially blocked
+    const unlockOnGesture = (ev) => {
+      if (bgmToggleBtn && ev && bgmToggleBtn.contains(ev.target)) return;
+      if (bgmUserMuted || bgmSuspends.size > 0) return;
+      if (bgmAudio.paused) tryStartBgm();
+    };
+    window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
+    window.addEventListener('touchstart', unlockOnGesture, { passive: true });
+
+    // 4. Pause when app/tab goes to background
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (!bgmAudio.paused) {
+          try { bgmAudio.pause(); } catch {}
+        }
+        syncBgmUi();
+      } else if (!bgmUserMuted && bgmSuspends.size === 0) {
+        tryStartBgm();
+      }
+    });
+  }
+
+  if (bgmToggleBtn) {
+    bgmToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      bgmUserMuted = !bgmUserMuted;
+      if (bgmUserMuted) {
+        if (bgmAudio && !bgmAudio.paused) {
+          try { bgmAudio.pause(); } catch {}
+        }
+        syncBgmUi();
+      } else {
+        tryStartBgm();
+      }
+    });
+  }
   const holdOrbBtn = document.getElementById('holdOrbBtn');
   const holdCaption = document.getElementById('holdCaption');
   const liveTranscript = document.getElementById('liveTranscript');
@@ -348,6 +449,163 @@
     }
   }
 
+  const pickerPreviewCache = new Map();
+
+  function hexToRgbTuple(hex) {
+    const h = String(hex || '').replace('#', '');
+    if (h.length !== 6) return [58, 40, 32];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+
+  function rgbToHls(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    if (max === min) return [0, l, 0];
+    const d = max - min;
+    const s = l <= 0.5 ? d / (max + min) : d / (2 - max - min);
+    let h = 0;
+    if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+    else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+    else h = ((rn - gn) / d + 4) / 6;
+    return [h, l, s];
+  }
+
+  function hlsToRgb(h, l, s) {
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (t) => {
+      let x = t;
+      if (x < 0) x += 1;
+      if (x > 1) x -= 1;
+      if (x < 1 / 6) return p + (q - p) * 6 * x;
+      if (x < 1 / 2) return q;
+      if (x < 2 / 3) return p + (q - p) * (2 / 3 - x) * 6;
+      return p;
+    };
+    return [
+      Math.max(0, Math.min(255, Math.round(hue2rgb(h + 1 / 3) * 255))),
+      Math.max(0, Math.min(255, Math.round(hue2rgb(h) * 255))),
+      Math.max(0, Math.min(255, Math.round(hue2rgb(h - 1 / 3) * 255)))
+    ];
+  }
+
+  function loadImgObj(src) {
+    return new Promise((resolve, reject) => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = src;
+    });
+  }
+
+  async function getPresetPreviewBuffers(item) {
+    if (pickerPreviewCache.has(item.id)) return pickerPreviewCache.get(item.id);
+    const W = 160, H = 190;
+    const [baseImg, maskImg] = await Promise.all([
+      loadImgObj(item.webp),
+      item.hairMask ? loadImgObj(item.hairMask).catch(() => null) : Promise.resolve(null)
+    ]);
+    const c1 = document.createElement('canvas');
+    c1.width = W; c1.height = H;
+    const ctx1 = c1.getContext('2d', { willReadFrequently: true });
+    ctx1.drawImage(baseImg, 0, 0, W, H);
+    const baseData = ctx1.getImageData(0, 0, W, H);
+
+    let maskPixels = null;
+    let srcLMid = 0.42;
+    if (maskImg && !item.bald) {
+      const c2 = document.createElement('canvas');
+      c2.width = W; c2.height = H;
+      const ctx2 = c2.getContext('2d', { willReadFrequently: true });
+      ctx2.drawImage(maskImg, 0, 0, W, H);
+      maskPixels = ctx2.getImageData(0, 0, W, H).data;
+      // Compute median hair luminance once
+      const hist = new Uint32Array(256);
+      let total = 0;
+      const bd = baseData.data;
+      for (let i = 0; i < bd.length; i += 4) {
+        if (maskPixels[i] > 140 && bd[i + 3] > 120) {
+          const g = Math.round(0.299 * bd[i] + 0.587 * bd[i + 1] + 0.114 * bd[i + 2]);
+          hist[g]++;
+          total++;
+        }
+      }
+      if (total > 0) {
+        let acc = 0;
+        const half = total >> 1;
+        for (let b = 0; b < 256; b++) {
+          acc += hist[b];
+          if (acc >= half) { srcLMid = Math.max(0.18, Math.min(0.75, b / 255)); break; }
+        }
+      }
+    }
+    const entry = { W, H, baseData, maskPixels, srcLMid };
+    pickerPreviewCache.set(item.id, entry);
+    return entry;
+  }
+
+  async function drawTintedCardCanvas(canvas, item, hairHex) {
+    try {
+      const { W, H, baseData, maskPixels, srcLMid } = await getPresetPreviewBuffers(item);
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W; canvas.height = H;
+      }
+      const ctx = canvas.getContext('2d');
+      if (!hairHex || !maskPixels || item.bald) {
+        ctx.putImageData(baseData, 0, 0);
+        return;
+      }
+      const [tr, tg, tb] = hexToRgbTuple(hairHex);
+      const [th, tl, ts] = rgbToHls(tr, tg, tb);
+      const targetLMid = Math.max(0.12, Math.min(0.76, tl));
+      const targetS = Math.max(0.05, Math.min(0.78, ts * 1.06));
+
+      const lutR = new Uint8Array(256);
+      const lutG = new Uint8Array(256);
+      const lutB = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) {
+        const rel = (v / 255) / srcLMid;
+        const newL = Math.max(0.06, Math.min(0.94, targetLMid * (0.34 + 0.66 * rel)));
+        const effS = targetS * (newL > 0.74 ? 0.68 : 1.0);
+        const [nr, ng, nb] = hlsToRgb(th, newL, effS);
+        lutR[v] = nr; lutG[v] = ng; lutB[v] = nb;
+      }
+
+      const out = new ImageData(new Uint8ClampedArray(baseData.data), W, H);
+      const od = out.data;
+      const bd = baseData.data;
+      for (let i = 0; i < od.length; i += 4) {
+        const m = maskPixels[i];
+        if (m < 8 || bd[i + 3] < 10) continue;
+        const w = (m / 255) * 0.92;
+        const inv = 1 - w;
+        const g = Math.min(255, Math.round(0.299 * bd[i] + 0.587 * bd[i + 1] + 0.114 * bd[i + 2]));
+        od[i] = Math.round(bd[i] * inv + lutR[g] * w);
+        od[i + 1] = Math.round(bd[i + 1] * inv + lutG[g] * w);
+        od[i + 2] = Math.round(bd[i + 2] * inv + lutB[g] * w);
+      }
+      ctx.putImageData(out, 0, 0);
+    } catch {}
+  }
+
+  function refreshAllVisibleCardColors() {
+    if (!avatarPickerGrid) return;
+    avatarPickerGrid.querySelectorAll('.avatar-pick-card').forEach((btn) => {
+      const pid = btn.dataset.presetId;
+      const canvas = btn.querySelector('canvas');
+      const item = presetCatalogCache.find((p) => p.id === pid);
+      if (canvas && item) {
+        drawTintedCardCanvas(canvas, item, selectedHairHex);
+      }
+    });
+  }
+
   function renderPickerGrid() {
     if (!avatarPickerGrid) return;
     const cats = PICKER_CATEGORIES[selectedCreatorGender] || PICKER_CATEGORIES.female;
@@ -364,14 +622,15 @@
     items.forEach((item) => {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.dataset.presetId = item.id;
       btn.className = 'avatar-pick-card' + (item.id === selectedPresetId ? ' active' : '');
       btn.setAttribute('role', 'option');
       btn.setAttribute('aria-selected', item.id === selectedPresetId ? 'true' : 'false');
-      const img = document.createElement('img');
-      img.src = item.webp;
-      img.alt = '';
-      img.loading = 'lazy';
-      btn.appendChild(img);
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 190;
+      btn.appendChild(canvas);
+      drawTintedCardCanvas(canvas, item, selectedHairHex);
       btn.addEventListener('click', () => {
         selectedPresetId = item.id;
         avatarPickerGrid.querySelectorAll('.avatar-pick-card').forEach((el) => {
@@ -430,12 +689,15 @@
   if (hairColorDots) {
     hairColorDots.querySelectorAll('.hair-dot').forEach((dot) => {
       dot.addEventListener('click', () => {
-        selectedHairHex = dot.dataset.hex || '';
+        const clickedHex = dot.dataset.hex || '';
+        // Clicking the already-selected color toggles back to original hair color
+        selectedHairHex = (selectedHairHex === clickedHex) ? '' : clickedHex;
         hairColorDots.querySelectorAll('.hair-dot').forEach((d) => {
-          const on = d === dot;
+          const on = Boolean(selectedHairHex && d.dataset.hex === selectedHairHex);
           d.classList.toggle('active', on);
           d.setAttribute('aria-checked', on ? 'true' : 'false');
         });
+        refreshAllVisibleCardColors();
       });
     });
   }
@@ -1094,6 +1356,7 @@
     e.preventDefault();
     if (isHolding) return;
     isHolding = true;
+    suspendBgm('record');
     recognizedText = '';
     audioChunks = [];
     recordStartedAt = Date.now();
@@ -1206,6 +1469,7 @@
     }
     stopMediaTracks();
     mediaRecorder = null;
+    resumeBgm('record');
 
     let audioDataUrl = null;
     if (recordedBlob && recordedBlob.size > 800) {
@@ -1340,6 +1604,7 @@
       try { audio.currentTime = 0; } catch {}
       if (typeof onStop === 'function') onStop();
     }
+    resumeBgm('voice');
   }
 
   function getWishAudioSource(item) {
@@ -1370,8 +1635,12 @@
     if (isSame) return;
 
     const audio = new Audio();
+    suspendBgm('voice');
     btnEl.textContent = '⏸ 停止播放';
-    const reset = () => { btnEl.textContent = defaultText; };
+    const reset = () => {
+      btnEl.textContent = defaultText;
+      resumeBgm('voice');
+    };
     const stateObj = { audio, btnEl, onStop: reset };
     activeAudioState = stateObj;
     audio.onended = () => {
@@ -1405,6 +1674,7 @@
     if (isSame) return;
 
     const audio = new Audio();
+    suspendBgm('voice');
     let durSec = knownSec || null;
     const formatDur = (sec) => (sec ? `语音 ${sec}"` : '语音');
 
@@ -1413,6 +1683,7 @@
       iconEl.textContent = '▶';
       progressEl.style.width = '0%';
       labelEl.textContent = formatDur(durSec);
+      resumeBgm('voice');
     };
 
     barEl.classList.add('playing');

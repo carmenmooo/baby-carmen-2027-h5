@@ -118,6 +118,72 @@ body {
   z-index: 35;
 }
 
+/* Subtle top-right light BGM toggle */
+.bgm-toggle-btn {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 26;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 161, 74, 0.24);
+  background: rgba(255, 253, 249, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(168, 76, 62, 0.08);
+  transition: transform 0.2s ease, opacity 0.2s ease, color 0.2s ease;
+}
+
+.bgm-toggle-btn:active {
+  transform: scale(0.92);
+}
+
+.bgm-toggle-btn .bgm-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.bgm-toggle-btn.playing {
+  color: var(--festive-red);
+}
+
+.bgm-toggle-btn.playing .bgm-icon {
+  animation: bgmSpin 7s linear infinite;
+}
+
+.bgm-toggle-btn .bgm-slash {
+  position: absolute;
+  width: 18px;
+  height: 1.6px;
+  border-radius: 99px;
+  background: var(--ink-muted);
+  transform: rotate(-42deg) scaleX(0);
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.bgm-toggle-btn.muted {
+  opacity: 0.62;
+  color: var(--ink-muted);
+}
+
+.bgm-toggle-btn.muted .bgm-slash {
+  transform: rotate(-42deg) scaleX(1);
+  opacity: 1;
+}
+
+@keyframes bgmSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 /* Header */
 .hero-header {
   position: relative;
@@ -1338,9 +1404,12 @@ body {
   box-shadow: 0 6px 14px rgba(232, 85, 90, 0.16);
 }
 
-.avatar-pick-card img {
+.avatar-pick-card img,
+.avatar-pick-card canvas {
   max-width: 100%;
   max-height: 86px;
+  width: auto;
+  height: 86px;
   object-fit: contain;
   display: block;
   pointer-events: none;
