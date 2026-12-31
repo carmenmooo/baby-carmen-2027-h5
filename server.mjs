@@ -106,11 +106,12 @@ const DEFAULT_SPACE_META = {
     progress: '/assets/baby_progress.webp',
     rich: '/assets/baby_rich.webp',
     happy: '/assets/baby_happy.webp',
-    party: '/assets/baby_party.webp'
+    party: '/assets/baby_party.webp',
+    cry: '/assets/baby_cry.webp'
   },
   posterSprite: '/assets/baby_party.png',
   shareIcon: '/assets/share-icon.png',
-  readyPoses: ['idle', 'listen', 'pretty', 'cute', 'progress', 'rich', 'happy', 'party']
+  readyPoses: ['idle', 'listen', 'pretty', 'cute', 'progress', 'rich', 'happy', 'party', 'cry']
 };
 
 const FALLBACK_PRESET_FIGURINES = [

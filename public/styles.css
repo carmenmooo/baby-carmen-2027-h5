@@ -693,6 +693,16 @@ body {
   50% { transform: rotate(4.5deg) translateY(-7px) scale(1.04); }
 }
 
+.character-rig.state-cry {
+  animation: rigCry 0.52s ease-in-out infinite;
+}
+@keyframes rigCry {
+  0%, 100% { transform: translateY(3px) rotate(-1.6deg) scale(0.99, 0.975); }
+  25% { transform: translateY(6px) rotate(1.4deg) scale(1.015, 0.955); }
+  50% { transform: translateY(2px) rotate(-1.2deg) scale(0.99, 0.985); }
+  75% { transform: translateY(6px) rotate(1.6deg) scale(1.015, 0.955); }
+}
+
 .character-rig.state-progress {
   animation: rigProgress 0.62s ease-in-out infinite;
 }

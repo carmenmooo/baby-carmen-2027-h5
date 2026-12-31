@@ -9,7 +9,8 @@
     progress: '/assets/baby_progress.webp',
     rich: '/assets/baby_rich.webp',
     happy: '/assets/baby_happy.webp',
-    party: '/assets/baby_party.webp'
+    party: '/assets/baby_party.webp',
+    cry: '/assets/baby_cry.webp'
   };
 
   const CHARMS = {
@@ -1223,6 +1224,25 @@
     );
   }
 
+  let cryLineIdx = 0;
+  const CRY_LINES = [
+    '呜呜…把给我的祝福扔掉啦 🥺',
+    '呜呜呜别扔嘛，重新录一句哄哄我 😭',
+    '哇——祝福飞走啦，快再说一句补偿我 🥺'
+  ];
+
+  function triggerCryReaction() {
+    if (!currentSpace.isDefault || !SPRITES.cry) return;
+    clearTimeout(resetTimer);
+    playChime([523, 466, 392, 349], 'sine');
+    switchPose('cry');
+    showBubble(CRY_LINES[cryLineIdx % CRY_LINES.length], 3400);
+    cryLineIdx++;
+    resetTimer = setTimeout(() => {
+      switchPose('idle');
+    }, 3400);
+  }
+
   function attachDragToTrash(btn, item) {
     let startX = 0;
     let startY = 0;
@@ -1285,7 +1305,11 @@
         if (navigator.vibrate) {
           try { navigator.vibrate(18); } catch {}
         }
-        playChime([440, 330], 'sine');
+        if (currentSpace.isDefault && SPRITES.cry) {
+          triggerCryReaction();
+        } else {
+          playChime([440, 330], 'sine');
+        }
         deleteWishById(item);
       }
       if (wasDragging) {
