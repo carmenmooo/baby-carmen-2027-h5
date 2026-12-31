@@ -1351,13 +1351,14 @@
   let holdWarnTimer = null;
   let holdMaxTimer = null;
   let isSubmittingWish = false;
-  let actualRecordStartedAt = 0;
-  let holdAbortedBySystem = false;
+  let isGettingMic = false;
+  let holdSessionId = 0;
   const MIN_HOLD_MS = 1000;
 
   function abortHoldQuietly(bubbleMsg) {
     isHolding = false;
-    holdAbortedBySystem = true;
+    isGettingMic = false;
+    holdSessionId++;
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
     holdOrbWrap.classList.remove('holding');
@@ -1384,20 +1385,19 @@
     e.preventDefault();
     if (isHolding) return;
     isHolding = true;
-    holdAbortedBySystem = false;
+    const mySession = ++holdSessionId;
     suspendBgm('record');
     recognizedText = '';
     audioChunks = [];
     recordStartedAt = Date.now();
-    actualRecordStartedAt = 0;
 
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
     holdWarnTimer = setTimeout(() => {
-      if (isHolding) holdCaption.textContent = '马上收尾啦，还剩 5 秒…';
+      if (isHolding && holdSessionId === mySession) holdCaption.textContent = '马上收尾啦，还剩 5 秒…';
     }, 25000);
     holdMaxTimer = setTimeout(() => {
-      if (isHolding) endHold(null);
+      if (isHolding && holdSessionId === mySession) endHold(null);
     }, 30000);
 
     holdOrbWrap.classList.add('holding');
@@ -1436,27 +1436,25 @@
 
     // 2. Record real voice quietly so host can listen in inbox later
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
-      const permRequestedAt = Date.now();
+      isGettingMic = true;
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const permDelayMs = Date.now() - permRequestedAt;
-        // If the OS/WeChat just showed a first-time mic permission popup, don't accidentally record
-        if (!isHolding || permDelayMs > 450) {
-          stopMediaTracks();
-          if (isHolding || permDelayMs > 450) {
-            abortHoldQuietly('');
-          }
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        isGettingMic = false;
+        // If user already released finger (e.g. to tap "Allow" on first-time mic popup), stop cleanly and don't record
+        if (!isHolding || holdSessionId !== mySession) {
+          stream.getTracks().forEach((t) => t.stop());
           return;
         }
+        mediaStream = stream;
         const mimeOptions = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
         const supported = mimeOptions.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
         mediaRecorder = supported ? new MediaRecorder(mediaStream, { mimeType: supported }) : new MediaRecorder(mediaStream);
         mediaRecorder.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
         };
-        actualRecordStartedAt = Date.now();
         mediaRecorder.start();
       } catch {
+        isGettingMic = false;
         mediaRecorder = null;
       }
     }
@@ -1466,20 +1464,27 @@
     if (!isHolding) return;
     if (e) e.preventDefault();
 
-    // System interruptions (e.g. iOS/WeChat mic permission popup) must never submit an accidental recording
-    if (e && e.type === 'pointercancel') {
+    const now = Date.now();
+    const heldMs = now - recordStartedAt;
+
+    // If first-time mic permission popup is currently open when touch ends/cancels, abort silently (never accidentally record)
+    if (isGettingMic) {
+      abortHoldQuietly('');
+      return;
+    }
+
+    // On pointercancel: abort silently if < 1s; if user already held >= 1s, finish normally so their wish isn't lost
+    if (e && e.type === 'pointercancel' && heldMs < MIN_HOLD_MS) {
       abortHoldQuietly('');
       return;
     }
 
     isHolding = false;
+    holdSessionId++;
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
 
-    const now = Date.now();
-    const heldMs = now - recordStartedAt;
-    const effectiveRecMs = actualRecordStartedAt > 0 ? (now - actualRecordStartedAt) : heldMs;
-    const elapsedSec = Math.max(1, Math.min(30, Math.round(effectiveRecMs / 1000)));
+    const elapsedSec = Math.max(1, Math.min(30, Math.round(heldMs / 1000)));
 
     holdOrbWrap.classList.remove('holding');
     holdOrbBtn.classList.remove('holding');
@@ -1520,7 +1525,7 @@
     switchPose('idle');
 
     // Strict >= 1 second hold guard (never submit accidental taps or < 1s touches)
-    if (holdAbortedBySystem || heldMs < MIN_HOLD_MS || effectiveRecMs < MIN_HOLD_MS) {
+    if (heldMs < MIN_HOLD_MS) {
       showBubble('按住至少 1 秒再松开说话哦～', 2200);
       return;
     }
