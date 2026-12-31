@@ -518,7 +518,7 @@ function serializeWishForViewer(w, ctx) {
   };
 }
 
-function saveAudioFromDataUrl(spaceId, wishId, audioDataUrl) {
+async function saveAudioFromDataUrl(spaceId, wishId, audioDataUrl) {
   if (typeof audioDataUrl !== 'string') return null;
   const match = audioDataUrl.match(/^data:(audio\/[a-z0-9.+-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=\s]+)$/i);
   if (!match) return null;
@@ -533,11 +533,32 @@ function saveAudioFromDataUrl(spaceId, wishId, audioDataUrl) {
   const ext = AUDIO_EXT_BY_MIME[mimeType] || '.webm';
   const spaceAudioDir = path.join(AUDIO_DIR, spaceId);
   fs.mkdirSync(spaceAudioDir, { recursive: true });
-  const filename = `${wishId}${ext}`;
-  const outPath = path.join(spaceAudioDir, filename);
-  fs.writeFileSync(outPath, buf);
+  const rawFilename = `${wishId}${ext}`;
+  const rawPath = path.join(spaceAudioDir, rawFilename);
+  fs.writeFileSync(rawPath, buf);
 
-  return `/api/audio/${encodeURIComponent(spaceId)}/${encodeURIComponent(filename)}`;
+  // Transcode non-iOS-friendly formats (e.g. Android WeChat webm/ogg) to universal AAC .m4a
+  if (ext !== '.m4a' && ext !== '.mp3') {
+    const m4aFilename = `${wishId}.m4a`;
+    const m4aPath = path.join(spaceAudioDir, m4aFilename);
+    try {
+      await execFileAsync('ffmpeg', [
+        '-y', '-loglevel', 'error',
+        '-i', rawPath,
+        '-vn', '-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-ar', '44100',
+        '-movflags', '+faststart',
+        m4aPath
+      ], { timeout: 12000 });
+      if (fs.existsSync(m4aPath) && fs.statSync(m4aPath).size > 200) {
+        try { fs.unlinkSync(rawPath); } catch {}
+        return `/api/audio/${encodeURIComponent(spaceId)}/${encodeURIComponent(m4aFilename)}`;
+      }
+    } catch (err) {
+      console.warn('[audio] ffmpeg transcode skipped:', err.message);
+    }
+  }
+
+  return `/api/audio/${encodeURIComponent(spaceId)}/${encodeURIComponent(rawFilename)}`;
 }
 
 function sendJson(res, status, data) {
@@ -743,7 +764,7 @@ async function handleCreateWish(req, res, urlObj, spaceId) {
     const wishId = 'w-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     let audioUrl = null;
     if (rawAudio) {
-      audioUrl = saveAudioFromDataUrl(spaceId, wishId, rawAudio);
+      audioUrl = await saveAudioFromDataUrl(spaceId, wishId, rawAudio);
     }
 
     let audioDurationSec = null;

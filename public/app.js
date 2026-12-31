@@ -1663,20 +1663,16 @@
     return item.audioUrl || item.audioDataUrl || null;
   }
 
-  async function resolveAuthorizedAudioSrc(src) {
+  function buildAuthorizedAudioUrl(src) {
     if (!src) return null;
     if (src.startsWith('data:') || src.startsWith('blob:')) return src;
-    if (audioBlobCache.has(src)) return audioBlobCache.get(src);
-    try {
-      const res = await fetch(src, { headers: getAuthHeaders(), cache: 'no-store' });
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      audioBlobCache.set(src, blobUrl);
-      return blobUrl;
-    } catch {
-      return null;
-    }
+    const params = new URLSearchParams();
+    const ownerTok = getStoredOwnerToken();
+    if (ownerTok) params.set('owner', ownerTok);
+    if (visitorId) params.set('vid', visitorId);
+    const qs = params.toString();
+    if (!qs) return src;
+    return src + (src.includes('?') ? '&' : '?') + qs;
   }
 
   function playDetailAudio(src, btnEl, defaultText) {
@@ -1685,7 +1681,15 @@
     stopAudioPlayback();
     if (isSame) return;
 
+    const playableUrl = buildAuthorizedAudioUrl(src);
+    if (!playableUrl) return;
+
     const audio = new Audio();
+    audio.playsInline = true;
+    audio.setAttribute('playsinline', '');
+    audio.setAttribute('webkit-playsinline', '');
+    audio.preload = 'auto';
+    audio.src = playableUrl;
     suspendBgm('voice');
     btnEl.textContent = '⏸ 停止播放';
     const reset = () => {
@@ -1703,19 +1707,14 @@
       reset();
     };
 
-    resolveAuthorizedAudioSrc(src).then((playableSrc) => {
-      if (activeAudioState !== stateObj) return;
-      if (!playableSrc) {
-        activeAudioState = null;
-        reset();
-        return;
-      }
-      audio.src = playableSrc;
-      audio.play().catch(() => {
+    // Call play() SYNCHRONOUSLY inside tap gesture so iOS Safari/WeChat never blocks playback
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
         if (activeAudioState === stateObj) activeAudioState = null;
         reset();
       });
-    });
+    }
   }
 
   function toggleVoiceBarPlayback(src, barEl, iconEl, progressEl, labelEl, knownSec) {
@@ -1724,7 +1723,15 @@
     stopAudioPlayback();
     if (isSame) return;
 
+    const playableUrl = buildAuthorizedAudioUrl(src);
+    if (!playableUrl) return;
+
     const audio = new Audio();
+    audio.playsInline = true;
+    audio.setAttribute('playsinline', '');
+    audio.setAttribute('webkit-playsinline', '');
+    audio.preload = 'auto';
+    audio.src = playableUrl;
     suspendBgm('voice');
     let durSec = knownSec || null;
     const formatDur = (sec) => (sec ? `语音 ${sec}"` : '语音');
@@ -1765,19 +1772,14 @@
       reset();
     };
 
-    resolveAuthorizedAudioSrc(src).then((playableSrc) => {
-      if (activeAudioState !== stateObj) return;
-      if (!playableSrc) {
-        activeAudioState = null;
-        reset();
-        return;
-      }
-      audio.src = playableSrc;
-      audio.play().catch(() => {
+    // Call play() SYNCHRONOUSLY inside tap gesture so iOS Safari/WeChat never blocks playback
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
         if (activeAudioState === stateObj) activeAudioState = null;
         reset();
       });
-    });
+    }
   }
 
   // Detail Modal (auto-unlocks up to 2 wishes smoothly if eligible; zero lock icons or nagging copy)

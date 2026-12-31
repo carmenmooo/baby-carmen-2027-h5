@@ -1,7 +1,7 @@
 FROM node:22-slim
 
-# Install Python3 + Pillow for fast 0.3s photo hair-color extraction & 3D hair tinting
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pil tar \
+# Install Python3 + Pillow (hair tinting) + ffmpeg (universal Android->iPhone AAC audio transcoding)
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pil tar ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
