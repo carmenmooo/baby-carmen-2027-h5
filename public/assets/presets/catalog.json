@@ -1,0 +1,782 @@
+[
+  {
+    "id": "f_ls_b_01",
+    "label": "长直发红围巾",
+    "gender": "female",
+    "hair": "long_straight",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_ls_b_01.webp",
+    "png": "/assets/presets/f_ls_b_01.png",
+    "icon": "/assets/presets/f_ls_b_01_icon.png",
+    "hairMask": "/assets/presets/f_ls_b_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_ls_b_01.webp",
+      "cute": "/assets/presets/f_ls_b_01_cute.webp",
+      "progress": "/assets/presets/f_ls_b_01_progress.webp",
+      "rich": "/assets/presets/f_ls_b_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_ls_b_01_hairmask.png",
+      "cute": "/assets/presets/f_ls_b_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_ls_b_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_ls_b_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_ls_nb_01",
+    "label": "中分长直发",
+    "gender": "female",
+    "hair": "long_straight",
+    "bangs": false,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/f_ls_nb_01.webp",
+    "png": "/assets/presets/f_ls_nb_01.png",
+    "icon": "/assets/presets/f_ls_nb_01_icon.png",
+    "hairMask": "/assets/presets/f_ls_nb_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_ls_nb_01.webp",
+      "cute": "/assets/presets/f_ls_nb_01_cute.webp",
+      "progress": "/assets/presets/f_ls_nb_01_progress.webp",
+      "rich": "/assets/presets/f_ls_nb_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_ls_nb_01_hairmask.png",
+      "cute": "/assets/presets/f_ls_nb_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_ls_nb_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_ls_nb_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_ls_b_g1",
+    "label": "长直发圆眼镜",
+    "gender": "female",
+    "hair": "long_straight",
+    "bangs": true,
+    "glasses": true,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/f_ls_b_g1.webp",
+    "png": "/assets/presets/f_ls_b_g1.png",
+    "icon": "/assets/presets/f_ls_b_g1_icon.png",
+    "hairMask": "/assets/presets/f_ls_b_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_ls_b_g1.webp",
+      "cute": "/assets/presets/f_ls_b_g1_cute.webp",
+      "progress": "/assets/presets/f_ls_b_g1_progress.webp",
+      "rich": "/assets/presets/f_ls_b_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_ls_b_g1_hairmask.png",
+      "cute": "/assets/presets/f_ls_b_g1_cute_hairmask.png",
+      "progress": "/assets/presets/f_ls_b_g1_progress_hairmask.png",
+      "rich": "/assets/presets/f_ls_b_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "girl_long",
+    "label": "长卷发红围巾",
+    "gender": "female",
+    "hair": "long_wavy",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/girl_long.webp",
+    "png": "/assets/presets/girl_long.png",
+    "icon": "/assets/presets/girl_long_icon.png",
+    "hairMask": "/assets/presets/girl_long_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/girl_long.webp",
+      "cute": "/assets/presets/girl_long_cute.webp",
+      "progress": "/assets/presets/girl_long_progress.webp",
+      "rich": "/assets/presets/girl_long_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/girl_long_hairmask.png",
+      "cute": "/assets/presets/girl_long_cute_hairmask.png",
+      "progress": "/assets/presets/girl_long_progress_hairmask.png",
+      "rich": "/assets/presets/girl_long_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_lw_nb_01",
+    "label": "大波浪无刘海",
+    "gender": "female",
+    "hair": "long_wavy",
+    "bangs": false,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/f_lw_nb_01.webp",
+    "png": "/assets/presets/f_lw_nb_01.png",
+    "icon": "/assets/presets/f_lw_nb_01_icon.png",
+    "hairMask": "/assets/presets/f_lw_nb_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_lw_nb_01.webp",
+      "cute": "/assets/presets/f_lw_nb_01_cute.webp",
+      "progress": "/assets/presets/f_lw_nb_01_progress.webp",
+      "rich": "/assets/presets/f_lw_nb_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_lw_nb_01_hairmask.png",
+      "cute": "/assets/presets/f_lw_nb_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_lw_nb_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_lw_nb_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_lw_nb_g1",
+    "label": "大波浪细眼镜",
+    "gender": "female",
+    "hair": "long_wavy",
+    "bangs": false,
+    "glasses": true,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_lw_nb_g1.webp",
+    "png": "/assets/presets/f_lw_nb_g1.png",
+    "icon": "/assets/presets/f_lw_nb_g1_icon.png",
+    "hairMask": "/assets/presets/f_lw_nb_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_lw_nb_g1.webp",
+      "cute": "/assets/presets/f_lw_nb_g1_cute.webp",
+      "progress": "/assets/presets/f_lw_nb_g1_progress.webp",
+      "rich": "/assets/presets/f_lw_nb_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_lw_nb_g1_hairmask.png",
+      "cute": "/assets/presets/f_lw_nb_g1_cute_hairmask.png",
+      "progress": "/assets/presets/f_lw_nb_g1_progress_hairmask.png",
+      "rich": "/assets/presets/f_lw_nb_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "girl_glasses",
+    "label": "齐肩发圆眼镜",
+    "gender": "female",
+    "hair": "shoulder",
+    "bangs": true,
+    "glasses": true,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/girl_glasses.webp",
+    "png": "/assets/presets/girl_glasses.png",
+    "icon": "/assets/presets/girl_glasses_icon.png",
+    "hairMask": "/assets/presets/girl_glasses_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/girl_glasses.webp",
+      "cute": "/assets/presets/girl_glasses_cute.webp",
+      "progress": "/assets/presets/girl_glasses_progress.webp",
+      "rich": "/assets/presets/girl_glasses_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/girl_glasses_hairmask.png",
+      "cute": "/assets/presets/girl_glasses_cute_hairmask.png",
+      "progress": "/assets/presets/girl_glasses_progress_hairmask.png",
+      "rich": "/assets/presets/girl_glasses_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_sh_b_01",
+    "label": "锁骨发红围巾",
+    "gender": "female",
+    "hair": "shoulder",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_sh_b_01.webp",
+    "png": "/assets/presets/f_sh_b_01.png",
+    "icon": "/assets/presets/f_sh_b_01_icon.png",
+    "hairMask": "/assets/presets/f_sh_b_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_sh_b_01.webp",
+      "cute": "/assets/presets/f_sh_b_01_cute.webp",
+      "progress": "/assets/presets/f_sh_b_01_progress.webp",
+      "rich": "/assets/presets/f_sh_b_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_sh_b_01_hairmask.png",
+      "cute": "/assets/presets/f_sh_b_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_sh_b_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_sh_b_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_sh_nb_01",
+    "label": "偏分锁骨发",
+    "gender": "female",
+    "hair": "shoulder",
+    "bangs": false,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/f_sh_nb_01.webp",
+    "png": "/assets/presets/f_sh_nb_01.png",
+    "icon": "/assets/presets/f_sh_nb_01_icon.png",
+    "hairMask": "/assets/presets/f_sh_nb_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_sh_nb_01.webp",
+      "cute": "/assets/presets/f_sh_nb_01_cute.webp",
+      "progress": "/assets/presets/f_sh_nb_01_progress.webp",
+      "rich": "/assets/presets/f_sh_nb_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_sh_nb_01_hairmask.png",
+      "cute": "/assets/presets/f_sh_nb_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_sh_nb_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_sh_nb_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "girl_bob",
+    "label": "波波短发元气",
+    "gender": "female",
+    "hair": "bob",
+    "bangs": true,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/girl_bob.webp",
+    "png": "/assets/presets/girl_bob.png",
+    "icon": "/assets/presets/girl_bob_icon.png",
+    "hairMask": "/assets/presets/girl_bob_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/girl_bob.webp",
+      "cute": "/assets/presets/girl_bob_cute.webp",
+      "progress": "/assets/presets/girl_bob_progress.webp",
+      "rich": "/assets/presets/girl_bob_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/girl_bob_hairmask.png",
+      "cute": "/assets/presets/girl_bob_cute_hairmask.png",
+      "progress": "/assets/presets/girl_bob_progress_hairmask.png",
+      "rich": "/assets/presets/girl_bob_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_bob_b_01",
+    "label": "波波短发围巾",
+    "gender": "female",
+    "hair": "bob",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_bob_b_01.webp",
+    "png": "/assets/presets/f_bob_b_01.png",
+    "icon": "/assets/presets/f_bob_b_01_icon.png",
+    "hairMask": "/assets/presets/f_bob_b_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_bob_b_01.webp",
+      "cute": "/assets/presets/f_bob_b_01_cute.webp",
+      "progress": "/assets/presets/f_bob_b_01_progress.webp",
+      "rich": "/assets/presets/f_bob_b_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_bob_b_01_hairmask.png",
+      "cute": "/assets/presets/f_bob_b_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_bob_b_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_bob_b_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_bob_nb_g1",
+    "label": "无刘海短发镜",
+    "gender": "female",
+    "hair": "bob",
+    "bangs": false,
+    "glasses": true,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/f_bob_nb_g1.webp",
+    "png": "/assets/presets/f_bob_nb_g1.png",
+    "icon": "/assets/presets/f_bob_nb_g1_icon.png",
+    "hairMask": "/assets/presets/f_bob_nb_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_bob_nb_g1.webp",
+      "cute": "/assets/presets/f_bob_nb_g1_cute.webp",
+      "progress": "/assets/presets/f_bob_nb_g1_progress.webp",
+      "rich": "/assets/presets/f_bob_nb_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_bob_nb_g1_hairmask.png",
+      "cute": "/assets/presets/f_bob_nb_g1_cute_hairmask.png",
+      "progress": "/assets/presets/f_bob_nb_g1_progress_hairmask.png",
+      "rich": "/assets/presets/f_bob_nb_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_pixie_01",
+    "label": "酷萌超短发",
+    "gender": "female",
+    "hair": "pixie",
+    "bangs": true,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/f_pixie_01.webp",
+    "png": "/assets/presets/f_pixie_01.png",
+    "icon": "/assets/presets/f_pixie_01_icon.png",
+    "hairMask": "/assets/presets/f_pixie_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_pixie_01.webp",
+      "cute": "/assets/presets/f_pixie_01_cute.webp",
+      "progress": "/assets/presets/f_pixie_01_progress.webp",
+      "rich": "/assets/presets/f_pixie_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_pixie_01_hairmask.png",
+      "cute": "/assets/presets/f_pixie_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_pixie_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_pixie_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_pixie_02",
+    "label": "短发红围巾",
+    "gender": "female",
+    "hair": "pixie",
+    "bangs": false,
+    "glasses": true,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_pixie_02.webp",
+    "png": "/assets/presets/f_pixie_02.png",
+    "icon": "/assets/presets/f_pixie_02_icon.png",
+    "hairMask": "/assets/presets/f_pixie_02_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_pixie_02.webp",
+      "cute": "/assets/presets/f_pixie_02_cute.webp",
+      "progress": "/assets/presets/f_pixie_02_progress.webp",
+      "rich": "/assets/presets/f_pixie_02_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_pixie_02_hairmask.png",
+      "cute": "/assets/presets/f_pixie_02_cute_hairmask.png",
+      "progress": "/assets/presets/f_pixie_02_progress_hairmask.png",
+      "rich": "/assets/presets/f_pixie_02_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "girl_bun",
+    "label": "双丸子软萌",
+    "gender": "female",
+    "hair": "bun_double",
+    "bangs": true,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/girl_bun.webp",
+    "png": "/assets/presets/girl_bun.png",
+    "icon": "/assets/presets/girl_bun_icon.png",
+    "hairMask": "/assets/presets/girl_bun_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/girl_bun.webp",
+      "cute": "/assets/presets/girl_bun_cute.webp",
+      "progress": "/assets/presets/girl_bun_progress.webp",
+      "rich": "/assets/presets/girl_bun_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/girl_bun_hairmask.png",
+      "cute": "/assets/presets/girl_bun_cute_hairmask.png",
+      "progress": "/assets/presets/girl_bun_progress_hairmask.png",
+      "rich": "/assets/presets/girl_bun_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_bun_01",
+    "label": "高丸子红围巾",
+    "gender": "female",
+    "hair": "bun_single",
+    "bangs": false,
+    "glasses": true,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_bun_01.webp",
+    "png": "/assets/presets/f_bun_01.png",
+    "icon": "/assets/presets/f_bun_01_icon.png",
+    "hairMask": "/assets/presets/f_bun_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_bun_01.webp",
+      "cute": "/assets/presets/f_bun_01_cute.webp",
+      "progress": "/assets/presets/f_bun_01_progress.webp",
+      "rich": "/assets/presets/f_bun_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_bun_01_hairmask.png",
+      "cute": "/assets/presets/f_bun_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_bun_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_bun_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "f_pony_01",
+    "label": "高马尾活力",
+    "gender": "female",
+    "hair": "ponytail",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/f_pony_01.webp",
+    "png": "/assets/presets/f_pony_01.png",
+    "icon": "/assets/presets/f_pony_01_icon.png",
+    "hairMask": "/assets/presets/f_pony_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/f_pony_01.webp",
+      "cute": "/assets/presets/f_pony_01_cute.webp",
+      "progress": "/assets/presets/f_pony_01_progress.webp",
+      "rich": "/assets/presets/f_pony_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/f_pony_01_hairmask.png",
+      "cute": "/assets/presets/f_pony_01_cute_hairmask.png",
+      "progress": "/assets/presets/f_pony_01_progress_hairmask.png",
+      "rich": "/assets/presets/f_pony_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_bald_01",
+    "label": "酷萌光头",
+    "gender": "male",
+    "hair": "bald",
+    "bangs": false,
+    "glasses": false,
+    "scarf": true,
+    "bald": true,
+    "webp": "/assets/presets/m_bald_01.webp",
+    "png": "/assets/presets/m_bald_01.png",
+    "icon": "/assets/presets/m_bald_01_icon.png",
+    "hairMask": "/assets/presets/m_bald_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_bald_01.webp",
+      "cute": "/assets/presets/m_bald_01_cute.webp",
+      "progress": "/assets/presets/m_bald_01_progress.webp",
+      "rich": "/assets/presets/m_bald_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_bald_01_hairmask.png",
+      "cute": "/assets/presets/m_bald_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_bald_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_bald_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_bald_g1",
+    "label": "光头圆眼镜",
+    "gender": "male",
+    "hair": "bald",
+    "bangs": false,
+    "glasses": true,
+    "scarf": false,
+    "bald": true,
+    "webp": "/assets/presets/m_bald_g1.webp",
+    "png": "/assets/presets/m_bald_g1.png",
+    "icon": "/assets/presets/m_bald_g1_icon.png",
+    "hairMask": "/assets/presets/m_bald_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_bald_g1.webp",
+      "cute": "/assets/presets/m_bald_g1_cute.webp",
+      "progress": "/assets/presets/m_bald_g1_progress.webp",
+      "rich": "/assets/presets/m_bald_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_bald_g1_hairmask.png",
+      "cute": "/assets/presets/m_bald_g1_cute_hairmask.png",
+      "progress": "/assets/presets/m_bald_g1_progress_hairmask.png",
+      "rich": "/assets/presets/m_bald_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_buzz_01",
+    "label": "精神寸头围巾",
+    "gender": "male",
+    "hair": "buzz",
+    "bangs": false,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/m_buzz_01.webp",
+    "png": "/assets/presets/m_buzz_01.png",
+    "icon": "/assets/presets/m_buzz_01_icon.png",
+    "hairMask": "/assets/presets/m_buzz_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_buzz_01.webp",
+      "cute": "/assets/presets/m_buzz_01_cute.webp",
+      "progress": "/assets/presets/m_buzz_01_progress.webp",
+      "rich": "/assets/presets/m_buzz_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_buzz_01_hairmask.png",
+      "cute": "/assets/presets/m_buzz_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_buzz_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_buzz_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_buzz_g1",
+    "label": "寸头黑框眼镜",
+    "gender": "male",
+    "hair": "buzz",
+    "bangs": false,
+    "glasses": true,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/m_buzz_g1.webp",
+    "png": "/assets/presets/m_buzz_g1.png",
+    "icon": "/assets/presets/m_buzz_g1_icon.png",
+    "hairMask": "/assets/presets/m_buzz_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_buzz_g1.webp",
+      "cute": "/assets/presets/m_buzz_g1_cute.webp",
+      "progress": "/assets/presets/m_buzz_g1_progress.webp",
+      "rich": "/assets/presets/m_buzz_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_buzz_g1_hairmask.png",
+      "cute": "/assets/presets/m_buzz_g1_cute_hairmask.png",
+      "progress": "/assets/presets/m_buzz_g1_progress_hairmask.png",
+      "rich": "/assets/presets/m_buzz_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "boy_sunny",
+    "label": "阳光碎盖围巾",
+    "gender": "male",
+    "hair": "short_bangs",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/boy_sunny.webp",
+    "png": "/assets/presets/boy_sunny.png",
+    "icon": "/assets/presets/boy_sunny_icon.png",
+    "hairMask": "/assets/presets/boy_sunny_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/boy_sunny.webp",
+      "cute": "/assets/presets/boy_sunny_cute.webp",
+      "progress": "/assets/presets/boy_sunny_progress.webp",
+      "rich": "/assets/presets/boy_sunny_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/boy_sunny_hairmask.png",
+      "cute": "/assets/presets/boy_sunny_cute_hairmask.png",
+      "progress": "/assets/presets/boy_sunny_progress_hairmask.png",
+      "rich": "/assets/presets/boy_sunny_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "boy_glasses",
+    "label": "斯文碎盖眼镜",
+    "gender": "male",
+    "hair": "short_bangs",
+    "bangs": true,
+    "glasses": true,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/boy_glasses.webp",
+    "png": "/assets/presets/boy_glasses.png",
+    "icon": "/assets/presets/boy_glasses_icon.png",
+    "hairMask": "/assets/presets/boy_glasses_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/boy_glasses.webp",
+      "cute": "/assets/presets/boy_glasses_cute.webp",
+      "progress": "/assets/presets/boy_glasses_progress.webp",
+      "rich": "/assets/presets/boy_glasses_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/boy_glasses_hairmask.png",
+      "cute": "/assets/presets/boy_glasses_cute_hairmask.png",
+      "progress": "/assets/presets/boy_glasses_progress_hairmask.png",
+      "rich": "/assets/presets/boy_glasses_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_sb_01",
+    "label": "清爽碎盖毛衣",
+    "gender": "male",
+    "hair": "short_bangs",
+    "bangs": true,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/m_sb_01.webp",
+    "png": "/assets/presets/m_sb_01.png",
+    "icon": "/assets/presets/m_sb_01_icon.png",
+    "hairMask": "/assets/presets/m_sb_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_sb_01.webp",
+      "cute": "/assets/presets/m_sb_01_cute.webp",
+      "progress": "/assets/presets/m_sb_01_progress.webp",
+      "rich": "/assets/presets/m_sb_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_sb_01_hairmask.png",
+      "cute": "/assets/presets/m_sb_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_sb_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_sb_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_comma_01",
+    "label": "微分刘海围巾",
+    "gender": "male",
+    "hair": "comma_bangs",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/m_comma_01.webp",
+    "png": "/assets/presets/m_comma_01.png",
+    "icon": "/assets/presets/m_comma_01_icon.png",
+    "hairMask": "/assets/presets/m_comma_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_comma_01.webp",
+      "cute": "/assets/presets/m_comma_01_cute.webp",
+      "progress": "/assets/presets/m_comma_01_progress.webp",
+      "rich": "/assets/presets/m_comma_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_comma_01_hairmask.png",
+      "cute": "/assets/presets/m_comma_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_comma_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_comma_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_nb_01",
+    "label": "露额侧分夹克",
+    "gender": "male",
+    "hair": "short_nobangs",
+    "bangs": false,
+    "glasses": false,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/m_nb_01.webp",
+    "png": "/assets/presets/m_nb_01.png",
+    "icon": "/assets/presets/m_nb_01_icon.png",
+    "hairMask": "/assets/presets/m_nb_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_nb_01.webp",
+      "cute": "/assets/presets/m_nb_01_cute.webp",
+      "progress": "/assets/presets/m_nb_01_progress.webp",
+      "rich": "/assets/presets/m_nb_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_nb_01_hairmask.png",
+      "cute": "/assets/presets/m_nb_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_nb_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_nb_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_nb_g1",
+    "label": "背头细框眼镜",
+    "gender": "male",
+    "hair": "short_nobangs",
+    "bangs": false,
+    "glasses": true,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/m_nb_g1.webp",
+    "png": "/assets/presets/m_nb_g1.png",
+    "icon": "/assets/presets/m_nb_g1_icon.png",
+    "hairMask": "/assets/presets/m_nb_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_nb_g1.webp",
+      "cute": "/assets/presets/m_nb_g1_cute.webp",
+      "progress": "/assets/presets/m_nb_g1_progress.webp",
+      "rich": "/assets/presets/m_nb_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_nb_g1_hairmask.png",
+      "cute": "/assets/presets/m_nb_g1_cute_hairmask.png",
+      "progress": "/assets/presets/m_nb_g1_progress_hairmask.png",
+      "rich": "/assets/presets/m_nb_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_curly_01",
+    "label": "蓬松卷毛围巾",
+    "gender": "male",
+    "hair": "short_curly",
+    "bangs": true,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/m_curly_01.webp",
+    "png": "/assets/presets/m_curly_01.png",
+    "icon": "/assets/presets/m_curly_01_icon.png",
+    "hairMask": "/assets/presets/m_curly_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_curly_01.webp",
+      "cute": "/assets/presets/m_curly_01_cute.webp",
+      "progress": "/assets/presets/m_curly_01_progress.webp",
+      "rich": "/assets/presets/m_curly_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_curly_01_hairmask.png",
+      "cute": "/assets/presets/m_curly_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_curly_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_curly_01_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_curly_g1",
+    "label": "卷毛圆框眼镜",
+    "gender": "male",
+    "hair": "short_curly",
+    "bangs": true,
+    "glasses": true,
+    "scarf": false,
+    "bald": false,
+    "webp": "/assets/presets/m_curly_g1.webp",
+    "png": "/assets/presets/m_curly_g1.png",
+    "icon": "/assets/presets/m_curly_g1_icon.png",
+    "hairMask": "/assets/presets/m_curly_g1_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_curly_g1.webp",
+      "cute": "/assets/presets/m_curly_g1_cute.webp",
+      "progress": "/assets/presets/m_curly_g1_progress.webp",
+      "rich": "/assets/presets/m_curly_g1_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_curly_g1_hairmask.png",
+      "cute": "/assets/presets/m_curly_g1_cute_hairmask.png",
+      "progress": "/assets/presets/m_curly_g1_progress_hairmask.png",
+      "rich": "/assets/presets/m_curly_g1_rich_hairmask.png"
+    }
+  },
+  {
+    "id": "m_med_01",
+    "label": "文艺中长发",
+    "gender": "male",
+    "hair": "medium_art",
+    "bangs": false,
+    "glasses": false,
+    "scarf": true,
+    "bald": false,
+    "webp": "/assets/presets/m_med_01.webp",
+    "png": "/assets/presets/m_med_01.png",
+    "icon": "/assets/presets/m_med_01_icon.png",
+    "hairMask": "/assets/presets/m_med_01_hairmask.png",
+    "poses": {
+      "idle": "/assets/presets/m_med_01.webp",
+      "cute": "/assets/presets/m_med_01_cute.webp",
+      "progress": "/assets/presets/m_med_01_progress.webp",
+      "rich": "/assets/presets/m_med_01_rich.webp"
+    },
+    "hairMasks": {
+      "idle": "/assets/presets/m_med_01_hairmask.png",
+      "cute": "/assets/presets/m_med_01_cute_hairmask.png",
+      "progress": "/assets/presets/m_med_01_progress_hairmask.png",
+      "rich": "/assets/presets/m_med_01_rich_hairmask.png"
+    }
+  }
+]

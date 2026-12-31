@@ -1,9 +1,9 @@
 node_modules/
-data/
-data-qa-backup-*/
-assets/
-output/
-xhs-minitool/dist/
+/data/
+/data-qa-backup-*/
+/assets/
+/output/
+/xhs-minitool/dist/
 .DS_Store
 *.log
 *.tmp

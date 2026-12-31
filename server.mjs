@@ -593,7 +593,9 @@ function renderIndexHtml(req, spaceId) {
   const title = meta.title || `给 ${meta.name} 的 2027 祝福`;
   const desc = meta.description || `长按说一句 2027 新年祝福，看看 ${meta.name} 会怎么变身回应你`;
   const ogDesc = `长按说一句 2027 新年祝福，投喂给可爱的 ${meta.name}`;
-  const iconRel = meta.shareIcon || '/assets/share-icon.png';
+  const iconRel = spaceId === DEFAULT_SPACE_ID
+    ? '/assets/share-icon.png'
+    : `/og/${encodeURIComponent(spaceId)}.png`;
   const ogImage = iconRel.startsWith('http') ? iconRel : `${origin}${iconRel}`;
   const canonicalPath = spaceId === DEFAULT_SPACE_ID ? '/' : `/s/${encodeURIComponent(spaceId)}`;
   const ogUrl = `${origin}${canonicalPath}`;
@@ -1382,6 +1384,24 @@ function renderAdminDashboardHtml(ownerKey) {
         return res.end('Forbidden');
       }
       return serveAudioFile(req, res, audioPath);
+    }
+
+    // 2b. Clean static-like OG image route (/og/:spaceId.png) for WeChat Share Extension compatibility
+    const ogImgMatch = pathname.match(/^\/og\/([^/]+)\.png$/);
+    if (ogImgMatch && (req.method === 'GET' || req.method === 'HEAD')) {
+      const spaceId = ogImgMatch[1];
+      const filePath = spaceId === DEFAULT_SPACE_ID
+        ? path.join(PUBLIC_DIR, 'assets', 'share-icon.png')
+        : (isValidSpaceId(spaceId) ? path.join(getSpaceDir(spaceId), 'share-icon.png') : '');
+      const fallbackPath = path.join(PUBLIC_DIR, 'assets', 'share-icon.png');
+      const target = (filePath && fs.existsSync(filePath)) ? filePath : fallbackPath;
+      res.writeHead(200, {
+        'Content-Type': 'image/png',
+        'Content-Length': fs.statSync(target).size,
+        'Cache-Control': 'public, max-age=86400'
+      });
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(target).pipe(res);
     }
 
     // 3. Space custom assets (/api/spaces/:spaceId/assets/:filename)
