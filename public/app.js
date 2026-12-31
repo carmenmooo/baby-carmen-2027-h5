@@ -1351,15 +1351,45 @@
   let holdWarnTimer = null;
   let holdMaxTimer = null;
   let isSubmittingWish = false;
+  let actualRecordStartedAt = 0;
+  let holdAbortedBySystem = false;
+  const MIN_HOLD_MS = 1000;
+
+  function abortHoldQuietly(bubbleMsg) {
+    isHolding = false;
+    holdAbortedBySystem = true;
+    clearTimeout(holdWarnTimer);
+    clearTimeout(holdMaxTimer);
+    holdOrbWrap.classList.remove('holding');
+    holdOrbBtn.classList.remove('holding');
+    holdCaption.textContent = '按住说一句 2027 祝福';
+    setLiveTranscript('');
+    if (recognition) {
+      try { recognition.stop(); } catch {}
+      recognition = null;
+    }
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      try { mediaRecorder.stop(); } catch {}
+    }
+    stopMediaTracks();
+    mediaRecorder = null;
+    audioChunks = [];
+    recognizedText = '';
+    resumeBgm('record');
+    switchPose('idle');
+    if (bubbleMsg) showBubble(bubbleMsg, 2600);
+  }
 
   async function startHold(e) {
     e.preventDefault();
     if (isHolding) return;
     isHolding = true;
+    holdAbortedBySystem = false;
     suspendBgm('record');
     recognizedText = '';
     audioChunks = [];
     recordStartedAt = Date.now();
+    actualRecordStartedAt = 0;
 
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
@@ -1406,10 +1436,16 @@
 
     // 2. Record real voice quietly so host can listen in inbox later
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+      const permRequestedAt = Date.now();
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (!isHolding) {
+        const permDelayMs = Date.now() - permRequestedAt;
+        // If the OS/WeChat just showed a first-time mic permission popup, don't accidentally record
+        if (!isHolding || permDelayMs > 450) {
           stopMediaTracks();
+          if (isHolding || permDelayMs > 450) {
+            abortHoldQuietly('麦克风已开启，重新按住说话就能录祝福啦 🎙️');
+          }
           return;
         }
         const mimeOptions = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
@@ -1418,6 +1454,7 @@
         mediaRecorder.ondataavailable = (ev) => {
           if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
         };
+        actualRecordStartedAt = Date.now();
         mediaRecorder.start();
       } catch {
         mediaRecorder = null;
@@ -1428,12 +1465,21 @@
   async function endHold(e) {
     if (!isHolding) return;
     if (e) e.preventDefault();
+
+    // System interruptions (e.g. iOS/WeChat mic permission popup) must never submit an accidental recording
+    if (e && e.type === 'pointercancel') {
+      abortHoldQuietly('');
+      return;
+    }
+
     isHolding = false;
     clearTimeout(holdWarnTimer);
     clearTimeout(holdMaxTimer);
 
-    const heldMs = Date.now() - recordStartedAt;
-    const elapsedSec = Math.max(1, Math.min(30, Math.round(heldMs / 1000)));
+    const now = Date.now();
+    const heldMs = now - recordStartedAt;
+    const effectiveRecMs = actualRecordStartedAt > 0 ? (now - actualRecordStartedAt) : heldMs;
+    const elapsedSec = Math.max(1, Math.min(30, Math.round(effectiveRecMs / 1000)));
 
     holdOrbWrap.classList.remove('holding');
     holdOrbBtn.classList.remove('holding');
@@ -1471,17 +1517,17 @@
     mediaRecorder = null;
     resumeBgm('record');
 
+    switchPose('idle');
+
+    // Strict >= 1 second hold guard (never submit accidental taps or < 1s touches)
+    if (holdAbortedBySystem || heldMs < MIN_HOLD_MS || effectiveRecMs < MIN_HOLD_MS) {
+      showBubble('按住至少 1 秒再松开说话哦～', 2200);
+      return;
+    }
+
     let audioDataUrl = null;
     if (recordedBlob && recordedBlob.size > 800) {
       audioDataUrl = await blobToDataUrl(recordedBlob);
-    }
-
-    switchPose('idle');
-
-    // Guard against accidental brief tap (< 350ms with no spoken text)
-    if (heldMs < 350 && !recognizedText) {
-      showBubble('按住久一点说话哦～', 2200);
-      return;
     }
 
     const payload = {
