@@ -768,13 +768,22 @@
     } catch {}
   }
 
-  // Canvas resize
+  let fxLastW = 0;
+  let fxLastH = 0;
+  let fxHasDrawn = false;
+
   function resizeFxCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = appShell.getBoundingClientRect();
-    fxCanvas.width = rect.width * dpr;
-    fxCanvas.height = rect.height * dpr;
-    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = Math.max(1, Math.round(rect.width * dpr));
+    const h = Math.max(1, Math.round(rect.height * dpr));
+    if (w !== fxLastW || h !== fxLastH) {
+      fxLastW = w;
+      fxLastH = h;
+      fxCanvas.width = w;
+      fxCanvas.height = h;
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
   }
   resizeFxCanvas();
   window.addEventListener('resize', resizeFxCanvas);
@@ -823,15 +832,30 @@
   }
 
   function renderParticles() {
-    const rect = appShell.getBoundingClientRect();
-    fxCtx.clearRect(0, 0, rect.width, rect.height);
+    if (particles.length === 0) {
+      if (fxHasDrawn) {
+        fxCtx.save();
+        fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        fxCtx.restore();
+        fxHasDrawn = false;
+      }
+      requestAnimationFrame(renderParticles);
+      return;
+    }
+    resizeFxCanvas();
+    fxCtx.save();
+    fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+    fxCtx.restore();
+    fxHasDrawn = true;
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx;
       p.y += p.vy;
       p.vy += p.gravity;
       p.rot += p.vrot;
-      p.alpha -= 0.015;
+      p.alpha -= 0.018;
       if (p.alpha <= 0) {
         particles.splice(i, 1);
         continue;
@@ -1256,11 +1280,6 @@
           try { navigator.vibrate(18); } catch {}
         }
         playChime([440, 330], 'sine');
-        if (trashDropZone) {
-          const tr = trashDropZone.getBoundingClientRect();
-          const sr = appShell.getBoundingClientRect();
-          spawnBurst(['✨', '💨'], tr.left + tr.width / 2 - sr.left, tr.top + tr.height / 2 - sr.top, 8);
-        }
         deleteWishById(item);
       }
       if (wasDragging) {
