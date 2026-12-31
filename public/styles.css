@@ -1238,7 +1238,40 @@ body {
 }
 
 .creator-field {
-  margin-bottom: 4px;
+  margin-bottom: 12px;
+}
+
+.creator-gender-field {
+  margin-bottom: 6px;
+}
+
+.gender-pill-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gender-pill {
+  height: 42px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(212, 166, 152, 0.55);
+  background: #FFFFFF;
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.gender-pill.active {
+  border-color: var(--festive-red);
+  background: #FFF1EE;
+  color: var(--festive-red);
+  box-shadow: 0 6px 14px rgba(232, 85, 90, 0.15);
+}
+
+.gender-pill:active {
+  transform: scale(0.97);
 }
 
 .creator-field-label {

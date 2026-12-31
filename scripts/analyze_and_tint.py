@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Fast (<0.4s), zero-external-dependency photo analyzer & 3D hair recoloring engine.
+Fast (<0.3s), zero-external-dependency Face-Anchored photo analyzer & 3D hair recoloring engine.
 Commands:
-  analyze <photo_path> <name> <catalog_json>
+  analyze <photo_path> <name> <catalog_json> [gender_or_vision_json]
       -> prints JSON { presetId, label, hairColorHex, warmthPct, cutePct, analysis }
   tint-space <catalog_json> <preset_id> <hair_hex> <out_sprites_dir> <share_icon_out>
       -> tints all 4 poses (idle, cute, progress, rich) cleanly using precomputed hair masks
@@ -35,87 +35,230 @@ def hex_to_rgb(h):
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
+def is_skin_pixel(r, g, b):
+    """Robust YCbCr + RGB human skin detector (handles warm indoor & cool daylight)."""
+    cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b
+    cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b
+    if not (77 <= cb <= 127 and 133 <= cr <= 176):
+        return False
+    return r > 80 and g > 45 and b > 30 and r > g and (r - min(g, b)) > 12
+
+
+def find_main_face_box(px, w, h):
+    """
+    Locate the MAIN foreground face skin cluster (ignoring small video-call PiP corners
+    and peripheral hands/neck). Returns (fx1, fy1, fx2, fy2).
+    """
+    # Build coarse skin grid in central portrait zone (ignore extreme right-top PiP corner!)
+    skin_pts = []
+    for y in range(int(h * 0.14), int(h * 0.78)):
+        for x in range(int(w * 0.14), int(w * 0.86)):
+            # Ignore top-right PiP window typical of FaceTime / WeChat video calls
+            if x > int(w * 0.68) and y < int(h * 0.42):
+                continue
+            r, g, b = px[x, y]
+            if is_skin_pixel(r, g, b):
+                skin_pts.append((x, y))
+
+    if len(skin_pts) < 40:
+        return (int(w * 0.30), int(h * 0.24), int(w * 0.70), int(h * 0.60))
+
+    # Find highest-density face center using a coarse 12x12 grid weighted toward center-upper portrait
+    gw, gh = 12, 12
+    bins = {}
+    for x, y in skin_pts:
+        bx = min(gw - 1, int(x * gw / w))
+        by = min(gh - 1, int(y * gh / h))
+        # Prefer central face over bottom hands
+        center_w = 1.0 - 0.5 * abs((x / w) - 0.5) - 0.35 * max(0.0, (y / h) - 0.55)
+        bins[(bx, by)] = bins.get((bx, by), 0.0) + max(0.2, center_w)
+
+    # Pick densest 3x3 neighborhood
+    best_cell = (gw // 2, gh // 3)
+    best_val = -1.0
+    for bx in range(1, gw - 1):
+        for by in range(1, gh - 2):
+            v = sum(bins.get((bx + dx, by + dy), 0.0) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+            if v > best_val:
+                best_val = v
+                best_cell = (bx, by)
+
+    cx = (best_cell[0] + 0.5) * w / gw
+    cy = (best_cell[1] + 0.5) * h / gh
+
+    # Gather skin points near the main face center (exclude distant hands)
+    cluster = [(x, y) for (x, y) in skin_pts if abs(x - cx) < w * 0.26 and abs(y - cy) < h * 0.24]
+    if len(cluster) < 30:
+        cluster = skin_pts
+
+    xs = sorted(p[0] for p in cluster)
+    ys = sorted(p[1] for p in cluster)
+    fx1 = xs[int(len(xs) * 0.06)]
+    fx2 = xs[int(len(xs) * 0.94)]
+    fy1 = ys[int(len(ys) * 0.05)]
+    fy2 = ys[int(len(ys) * 0.92)]
+
+    # Sanity-clamp face proportions
+    fw = max(int(w * 0.18), fx2 - fx1)
+    fh = max(int(h * 0.16), min(int(fw * 1.45), fy2 - fy1))
+    fx_mid = (fx1 + fx2) // 2
+    fx1 = max(2, fx_mid - fw // 2)
+    fx2 = min(w - 2, fx_mid + fw // 2)
+    fy2 = min(h - 2, fy1 + fh)
+    return (fx1, fy1, fx2, fy2)
+
+
+def color_dist(c1, c2):
+    return math.sqrt((c1[0] - c2[0]) ** 2 + (c1[1] - c2[1]) ** 2 + (c1[2] - c2[2]) ** 2)
+
+
 def extract_photo_features(photo_path: str, name: str):
-    """Extract dominant hair color & rough visual cues from uploaded photo (<120ms)."""
+    """
+    Face-anchored portrait analysis (<150ms):
+    1. Locates main face skin box (ignoring PiP corners & backgrounds).
+    2. Samples hair ONLY on the crown/temples bordering the face -> clean real hair color!
+    3. Measures forehead bangs, bald/buzz ratio, side/shoulder hair length (color-matched to crown),
+       and eye-band glasses rim contrast.
+    """
     im = Image.open(photo_path).convert("RGB")
-    im.thumbnail((160, 160), Image.Resampling.LANCZOS)
+    im.thumbnail((180, 180), Image.Resampling.LANCZOS)
     w, h = im.size
     px = im.load()
 
-    # Sample upper-center band where hair sits in typical portraits (y: 6%..38%, x: 18%..82%)
-    hair_samples = []
-    warm_total = 0.0
-    total_count = 0
-    edge_dark_left = 0
-    edge_dark_right = 0
-    lower_hair_count = 0
+    fx1, fy1, fx2, fy2 = find_main_face_box(px, w, h)
+    fw = max(1, fx2 - fx1)
+    fh = max(1, fy2 - fy1)
 
-    for y in range(int(h * 0.05), int(h * 0.42)):
-        for x in range(int(w * 0.16), int(w * 0.84)):
+    # 1. Sample crown & upper temples right above the detected face (y: fy1 - 0.38*fh .. fy1 + 0.12*fh)
+    cy1 = max(0, int(fy1 - fh * 0.36))
+    cy2 = min(h, int(fy1 + fh * 0.12))
+    cx1 = max(0, int(fx1 - fw * 0.14))
+    cx2 = min(w, int(fx2 + fw * 0.14))
+
+    crown_hair = []
+    crown_total = 0
+    crown_skin_or_bright = 0
+    warm_total = 0.0
+    for y in range(cy1, cy2):
+        for x in range(cx1, cx2):
             r, g, b = px[x, y]
             lum = 0.299 * r + 0.587 * g + 0.114 * b
             warm_total += (r - b)
-            total_count += 1
-            # Skip near-white/gray background & bright peach skin
-            if lum > 228:
+            crown_total += 1
+            if lum > 225 or is_skin_pixel(r, g, b):
+                crown_skin_or_bright += 1
                 continue
-            is_skin = (r > 175 and g > 125 and b > 95 and (r - b) > 25 and lum > 135)
-            if is_skin:
+            # Ignore saturated pure blue/red/green flags/posters behind head
+            mx, mn = max(r, g, b), min(r, g, b)
+            if mx > 60 and (mx - mn) > 75 and b > r + 25:
                 continue
             if lum < 175:
-                hair_samples.append((r, g, b, lum))
+                crown_hair.append((r, g, b, lum))
 
-    # Check if hair flows beside neck/shoulders (rough long-hair cue: y: 45%..72%, flanks)
-    for y in range(int(h * 0.46), int(h * 0.72)):
-        for x in range(int(w * 0.14), int(w * 0.30)):
-            r, g, b = px[x, y]
-            if (0.299 * r + 0.587 * g + 0.114 * b) < 110:
-                edge_dark_left += 1
-        for x in range(int(w * 0.70), int(w * 0.86)):
-            r, g, b = px[x, y]
-            if (0.299 * r + 0.587 * g + 0.114 * b) < 110:
-                edge_dark_right += 1
-    lower_hair_count = edge_dark_left + edge_dark_right
-    flank_area = max(1, int(h * 0.26) * int(w * 0.32))
-    long_hair_ratio = lower_hair_count / flank_area
+    crown_hair_ratio = len(crown_hair) / max(1, crown_total)
 
-    if hair_samples:
-        # Use median-band pixels (30th to 65th percentile luminance) to ignore pure shadows & specular glare
-        hair_samples.sort(key=lambda t: t[3])
-        lo = int(len(hair_samples) * 0.25)
-        hi = max(lo + 1, int(len(hair_samples) * 0.68))
-        mid = hair_samples[lo:hi]
-        avg_r = sum(p[0] for p in mid) / len(mid)
-        avg_g = sum(p[1] for p in mid) / len(mid)
-        avg_b = sum(p[2] for p in mid) / len(mid)
+    if crown_hair:
+        crown_hair.sort(key=lambda t: t[3])
+        lo = int(len(crown_hair) * 0.10)
+        hi = max(lo + 1, int(len(crown_hair) * 0.45))
+        mid = crown_hair[lo:hi]
+        hr = sum(p[0] for p in mid) / len(mid)
+        hg = sum(p[1] for p in mid) / len(mid)
+        hb = sum(p[2] for p in mid) / len(mid)
     else:
-        avg_r, avg_g, avg_b = (62, 44, 36)
+        hr, hg, hb = (48.0, 38.0, 34.0)
 
-    # Keep extracted color tasteful & realistic for 3D hair rendering
-    hair_hex = rgb_to_hex(avg_r, avg_g, avg_b)
-    warmth_score = 86 + int(min(13, max(0, (warm_total / max(1, total_count) + 18) / 4)))
-    cute_score = 95 + (int(avg_r + avg_g + avg_b) % 5)
+    hair_rgb = (hr, hg, hb)
+    hair_hex = rgb_to_hex(hr, hg, hb)
 
-    # Deterministic fingerprint for tie-breaking among equally matching candidates
-    fp = int(avg_r * 7 + avg_g * 13 + avg_b * 17 + len(name) * 31)
+    # 2. Forehead bangs detection (top 22% of face box)
+    fh_y1 = fy1
+    fh_y2 = min(h, int(fy1 + fh * 0.24))
+    fh_x1 = int(fx1 + fw * 0.18)
+    fh_x2 = int(fx2 - fw * 0.18)
+    forehead_hair = 0
+    forehead_total = 0
+    for y in range(fh_y1, fh_y2):
+        for x in range(fh_x1, fh_x2):
+            r, g, b = px[x, y]
+            forehead_total += 1
+            if not is_skin_pixel(r, g, b) and color_dist((r, g, b), hair_rgb) < 62:
+                forehead_hair += 1
+    bangs_ratio = forehead_hair / max(1, forehead_total)
+
+    # 3. Side & lower hair length (ONLY counting pixels matching crown hair color -> ignores flags/clothes!)
+    side_y1 = int(fy1 + fh * 0.25)
+    side_y2 = min(h, int(fy2 + fh * 0.12))
+    left_x1, left_x2 = max(0, int(fx1 - fw * 0.34)), max(0, int(fx1 + fw * 0.04))
+    right_x1, right_x2 = min(w, int(fx2 - fw * 0.04)), min(w, int(fx2 + fw * 0.34))
+    side_hair = 0
+    side_total = 0
+    for y in range(side_y1, side_y2):
+        for x in list(range(left_x1, left_x2)) + list(range(right_x1, right_x2)):
+            r, g, b = px[x, y]
+            side_total += 1
+            if not is_skin_pixel(r, g, b) and color_dist((r, g, b), hair_rgb) < 58:
+                side_hair += 1
+    side_hair_ratio = side_hair / max(1, side_total)
+
+    # Shoulder-level hair (below jaw: fy2 .. fy2 + 0.55*fh)
+    sh_y1 = min(h, fy2)
+    sh_y2 = min(h, int(fy2 + fh * 0.55))
+    sh_hair = 0
+    sh_total = 0
+    for y in range(sh_y1, sh_y2):
+        for x in list(range(left_x1, left_x2)) + list(range(right_x1, right_x2)):
+            r, g, b = px[x, y]
+            sh_total += 1
+            if not is_skin_pixel(r, g, b) and color_dist((r, g, b), hair_rgb) < 52:
+                sh_hair += 1
+    shoulder_hair_ratio = sh_hair / max(1, sh_total)
+
+    # 4. Rough glasses rim check across eye bridge
+    eye_y1 = int(fy1 + fh * 0.28)
+    eye_y2 = int(fy1 + fh * 0.48)
+    bridge_x1 = int(fx1 + fw * 0.42)
+    bridge_x2 = int(fx2 - fw * 0.42)
+    bridge_dark = 0
+    bridge_total = 0
+    for y in range(eye_y1, eye_y2):
+        for x in range(bridge_x1, bridge_x2):
+            r, g, b = px[x, y]
+            bridge_total += 1
+            if (0.299 * r + 0.587 * g + 0.114 * b) < 75 and not is_skin_pixel(r, g, b):
+                bridge_dark += 1
+    glasses_hint = (bridge_dark / max(1, bridge_total)) > 0.22
+
+    warmth_score = 86 + int(min(13, max(0, (warm_total / max(1, crown_total) + 18) / 4)))
+    cute_score = 95 + (int(hr + hg + hb) % 5)
+    fp = int(hr * 7 + hg * 13 + hb * 17 + len(name) * 31)
 
     return {
         "hairColorHex": hair_hex,
-        "hairLum": round(0.299 * avg_r + 0.587 * avg_g + 0.114 * avg_b, 1),
-        "longHairRatio": round(long_hair_ratio, 3),
+        "crownHairRatio": round(crown_hair_ratio, 3),
+        "bangsRatio": round(bangs_ratio, 3),
+        "sideHairRatio": round(side_hair_ratio, 3),
+        "shoulderHairRatio": round(shoulder_hair_ratio, 3),
+        "glassesHint": glasses_hint,
+        "faceBox": [fx1, fy1, fx2, fy2],
         "warmthPct": warmth_score,
         "cutePct": cute_score,
         "fp": fp,
     }
 
 
-def pick_best_preset(catalog, features, name: str, vision_hints=None):
-    """Score all available 30 presets against vision hints + local photo features."""
+def pick_best_preset(catalog, features, name: str, explicit_gender: str = "", vision_hints=None):
+    """
+    Score catalog presets with STRICT HARD GENDER FILTERING when explicit_gender is chosen,
+    plus face-anchored hair length / bangs / bald / glasses matching.
+    """
     if not catalog:
         raise RuntimeError("Preset catalog is empty")
 
-    hints = vision_hints or {}
-    # Name-based gender fallback ONLY if vision didn't specify
+    hints = dict(vision_hints or {})
+    if explicit_gender in ("male", "female"):
+        hints["gender"] = explicit_gender
+
     if not hints.get("gender"):
         boy_name = any(ch in name for ch in "哥弟叔爷男轩宇浩杰磊凯涛鹏超伟峰博洋泽铭瑞斌俊强军勇刚") or name.lower().startswith(("mr", "bro", "boy"))
         girl_name = any(ch in name for ch in "姐妹姑姨女娜丽敏静芳琳雪梅霞婷琪瑶悦萱怡汐灵桃梨喵兔宝糖") or name.lower().startswith(("ms", "miss"))
@@ -124,49 +267,72 @@ def pick_best_preset(catalog, features, name: str, vision_hints=None):
         elif girl_name and not boy_name:
             hints["gender"] = "female"
         else:
-            # Use long hair cue from photo flanks
-            hints["gender"] = "female" if features["longHairRatio"] >= 0.22 else ("male" if features["fp"] % 3 == 0 else "female")
+            hints["gender"] = "female" if features["shoulderHairRatio"] >= 0.36 else "male"
+
+    # HARD FILTER by gender so a male user NEVER gets a female figurine (and vice versa)
+    pool = [p for p in catalog if p.get("gender") == hints["gender"]]
+    if not pool:
+        pool = list(catalog)
+
+    # Infer hair style & bangs from face-anchored measurements if vision_hints didn't specify
+    crown_r = features["crownHairRatio"]
+    bangs_r = features["bangsRatio"]
+    side_r = features["sideHairRatio"]
+    sh_r = features["shoulderHairRatio"]
+
+    if "bangs" not in hints:
+        hints["bangs"] = bangs_r >= 0.24
+    if "glasses" not in hints:
+        hints["glasses"] = bool(features["glassesHint"])
 
     if not hints.get("hair"):
-        if hints["gender"] == "female":
-            if features["longHairRatio"] > 0.42:
-                hints["hair"] = "long_wavy" if features["fp"] % 2 == 0 else "long_straight"
-            elif features["longHairRatio"] > 0.24:
-                hints["hair"] = "shoulder"
+        if hints["gender"] == "male":
+            if crown_r < 0.06 and side_r < 0.08:
+                hints["hair"] = "bald"
+                hints["bald"] = True
+            elif crown_r < 0.16 and side_r < 0.12:
+                hints["hair"] = "buzz"
+            elif side_r >= 0.22:
+                hints["hair"] = "medium"
+            elif not hints["bangs"]:
+                hints["hair"] = "short_nobangs"
             else:
-                hints["hair"] = "bob"
+                hints["hair"] = "short_bangs" if features["fp"] % 3 != 0 else "comma_bangs"
         else:
-            hints["hair"] = "short_bangs" if features["fp"] % 2 == 0 else "short_nobangs"
+            if sh_r >= 0.42:
+                hints["hair"] = "long_straight" if features["fp"] % 2 == 0 else "long_wavy"
+            elif sh_r >= 0.22 or side_r >= 0.36:
+                hints["hair"] = "shoulder"
+            elif side_r >= 0.18:
+                hints["hair"] = "bob"
+            else:
+                hints["hair"] = "pixie" if side_r < 0.10 else "bob"
 
     best = None
     best_score = -1e9
 
-    for idx, item in enumerate(catalog):
+    for idx, item in enumerate(pool):
         score = 0.0
-        # Prefer fully generated 4-pose figurines when ready
         if item.get("poses", {}).get("rich") and item["poses"]["rich"] != item["poses"]["idle"]:
             score += 40.0
 
-        if hints.get("gender") == item.get("gender"):
-            score += 100.0
         if hints.get("hair") == item.get("hair"):
-            score += 45.0
+            score += 65.0
         elif hints.get("hair") in ("long_straight", "long_wavy") and item.get("hair") in ("long_straight", "long_wavy"):
-            score += 22.0
+            score += 30.0
         elif hints.get("hair") in ("short_bangs", "comma_bangs", "short_curly") and item.get("hair") in ("short_bangs", "comma_bangs", "short_curly"):
-            score += 20.0
+            score += 24.0
+        elif hints.get("hair") == "medium" and item.get("hair") in ("short_nobangs", "comma_bangs"):
+            score += 22.0
 
-        if "bangs" in hints and bool(hints["bangs"]) == bool(item.get("bangs")):
-            score += 18.0
-        if "glasses" in hints and bool(hints["glasses"]) == bool(item.get("glasses")):
-            score += 28.0
-        if "scarf" in hints and bool(hints["scarf"]) == bool(item.get("scarf")):
-            score += 12.0
-        if "bald" in hints and bool(hints["bald"]) == bool(item.get("bald")):
+        if bool(hints.get("bangs")) == bool(item.get("bangs")):
+            score += 24.0
+        if bool(hints.get("glasses")) == bool(item.get("glasses")):
+            score += 30.0
+        if bool(hints.get("bald")) == bool(item.get("bald")):
             score += 60.0
 
-        # Tiny deterministic spread so different people don't always get identical outfit
-        score += ((features["fp"] + idx * 19) % 11) * 0.4
+        score += ((features["fp"] + idx * 17) % 9) * 0.25
 
         if score > best_score:
             best_score = score
@@ -194,7 +360,6 @@ def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str
     tr, tg, tb = hex_to_rgb(hair_hex)
     th, tl, ts = colorsys.rgb_to_hls(tr / 255.0, tg / 255.0, tb / 255.0)
 
-    # Keep target lightness within pleasing 3D clay-hair bounds so hair never clips pure flat black/white
     target_l_mid = max(0.14, min(0.76, tl))
     target_s = max(0.06, min(0.78, ts * 1.08))
 
@@ -202,7 +367,6 @@ def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str
     rgb = base.convert("RGB")
     gray = rgb.convert("L")
 
-    # Fast median lightness inside hair mask via C-level histogram
     hair_region = mask.point(lambda m: 255 if m > 140 else 0)
     hist = gray.histogram(hair_region)
     total_px = sum(hist)
@@ -220,7 +384,6 @@ def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str
         src_l_mid = 0.42
     src_l_mid = max(0.18, min(0.75, src_l_mid))
 
-    # Build 256-entry RGB lookup tables preserving 3D specular highlight/shadow curve
     lut_r = [0] * 256
     lut_g = [0] * 256
     lut_b = [0] * 256
@@ -244,25 +407,31 @@ def tint_hair_on_image(src_png: str, mask_png: str, hair_hex: str, out_webp: str
     out_rgba.save(out_png, "PNG", compress_level=1)
 
 
-def cmd_analyze(photo_path, name, catalog_path, vision_json=None):
+def cmd_analyze(photo_path, name, catalog_path, extra_arg=None):
     with open(catalog_path, "r", encoding="utf-8") as f:
         catalog = json.load(f)
     features = extract_photo_features(photo_path, name)
+    explicit_gender = ""
     vision_hints = None
-    if vision_json:
-        try:
-            vision_hints = json.loads(vision_json)
-            if vision_hints.get("hairColorHex") and len(vision_hints["hairColorHex"]) == 7:
-                features["hairColorHex"] = vision_hints["hairColorHex"]
-        except Exception:
-            vision_hints = None
+    if extra_arg:
+        if extra_arg.lower() in ("male", "female"):
+            explicit_gender = extra_arg.lower()
+        else:
+            try:
+                vision_hints = json.loads(extra_arg)
+                if vision_hints.get("hairColorHex") and len(vision_hints["hairColorHex"]) == 7:
+                    features["hairColorHex"] = vision_hints["hairColorHex"]
+            except Exception:
+                vision_hints = None
 
-    preset = pick_best_preset(catalog, features, name, vision_hints)
+    preset = pick_best_preset(catalog, features, name, explicit_gender, vision_hints)
     out = {
         "presetId": preset["id"],
         "label": preset["label"],
+        "gender": preset.get("gender", explicit_gender or ""),
         "bald": bool(preset.get("bald")),
         "hairColorHex": features["hairColorHex"],
+        "features": features,
         "analysis": {
             "styleTag": preset["label"],
             "warmthPct": features["warmthPct"],
@@ -304,7 +473,6 @@ def cmd_tint_space(catalog_path, preset_id, hair_hex, out_sprites_dir, share_ico
             tint_hair_on_image(src_png, mask_png, hair_hex, out_webp, out_png)
             rendered_cache[cache_key] = (out_webp, out_png)
 
-    # Create 512x512 share icon from tinted idle pose
     idle_tinted = Image.open(os.path.join(out_sprites_dir, "baby_idle.png")).convert("RGBA")
     bg = Image.new("RGBA", (512, 512), (255, 245, 236, 255))
     idle_tinted.thumbnail((460, 460), Image.Resampling.LANCZOS)

@@ -950,6 +950,8 @@ async function handleCreateSpace(req, res) {
   try {
     const body = await parseBody(req, 12 * 1024 * 1024);
     const name = String(body.name || '').trim().slice(0, 14);
+    const rawGender = String(body.gender || '').trim().toLowerCase();
+    const gender = (rawGender === 'male' || rawGender === 'female') ? rawGender : '';
     const photoDataUrl = typeof body.photoDataUrl === 'string' ? body.photoDataUrl : '';
 
     if (!name) {
@@ -995,11 +997,13 @@ async function handleCreateSpace(req, res) {
       catalogPath = tempCatalogPath;
     }
 
-    // 1. Analyze uploaded photo: extract real hairColorHex & select best preset
+    // 1. Analyze uploaded photo: extract real hairColorHex & select best preset (strictly respecting chosen gender)
     let analyzed = null;
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        analyzed = await runAnalyzeAndTint(['analyze', sourcePngPath, name, catalogPath], 15000);
+        const analyzeArgs = ['analyze', sourcePngPath, name, catalogPath];
+        if (gender) analyzeArgs.push(gender);
+        analyzed = await runAnalyzeAndTint(analyzeArgs, 15000);
         if (analyzed && analyzed.presetId) break;
       } catch (err) {
         if (attempt === 2) throw err;

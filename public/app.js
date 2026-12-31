@@ -265,6 +265,7 @@
   const photoUploadPlaceholder = document.getElementById('photoUploadPlaceholder');
   const photoUploadHint = document.getElementById('photoUploadHint');
   const creatorNameInput = document.getElementById('creatorNameInput');
+  const creatorGenderGroup = document.getElementById('creatorGenderGroup');
   const creatorError = document.getElementById('creatorError');
   const creatorSubmitBtn = document.getElementById('creatorSubmitBtn');
   const morphAvatarShell = document.getElementById('morphAvatarShell');
@@ -306,8 +307,23 @@
 
   // Creator state
   let uploadedPhotoDataUrl = '';
+  let selectedCreatorGender = '';
   let createdSpaceResult = null;
   let isCreatingSpace = false;
+
+  if (creatorGenderGroup) {
+    creatorGenderGroup.querySelectorAll('.gender-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedCreatorGender = btn.dataset.gender || '';
+        creatorGenderGroup.querySelectorAll('.gender-pill').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+        creatorError.hidden = true;
+      });
+    });
+  }
 
   function preloadImages(urls) {
     urls.forEach((src) => {
@@ -1871,6 +1887,10 @@
       showCreatorError('请填写你的名字');
       return;
     }
+    if (!selectedCreatorGender) {
+      showCreatorError('请先选择性别（女生 / 男生）');
+      return;
+    }
 
     isCreatingSpace = true;
     creatorSubmitBtn.disabled = true;
@@ -1886,6 +1906,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               name,
+              gender: selectedCreatorGender,
               photoDataUrl: uploadedPhotoDataUrl
             })
           });
