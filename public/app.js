@@ -224,6 +224,7 @@
   const magicBurstRing = document.getElementById('magicBurstRing');
 
   const holdOrbWrap = document.getElementById('holdOrbWrap');
+  const trashDropZone = document.getElementById('trashDropZone');
   const bgmAudio = document.getElementById('bgmAudio');
   const bgmToggleBtn = document.getElementById('bgmToggleBtn');
 
@@ -913,6 +914,51 @@
     };
   }
 
+  // Guaranteed front-layer slots for a user's OWN wishes so they are always unobstructed and draggable to the trash bin
+  const FRONT_OWN_SLOTS = [
+    { x: 34, y: 92, size: 50, rot: -6,  layer: 'front', z: 24 },
+    { x: 66, y: 92, size: 50, rot: 7,   layer: 'front', z: 24 },
+    { x: 50, y: 95, size: 49, rot: 3,   layer: 'front', z: 25 },
+    { x: 20, y: 90, size: 48, rot: -10, layer: 'front', z: 23 },
+    { x: 80, y: 90, size: 48, rot: 11,  layer: 'front', z: 23 },
+    { x: 42, y: 94, size: 47, rot: -8,  layer: 'front', z: 24 },
+    { x: 58, y: 94, size: 47, rot: 8,   layer: 'front', z: 24 }
+  ];
+
+  function getVisiblePileWishes() {
+    const recent = wishes.slice(-25);
+    const recentIds = new Set(recent.map((w) => w.id));
+    const missingOwn = wishes.filter((w) => w.isOwn && !recentIds.has(w.id));
+    if (!missingOwn.length) return recent;
+    return [...recent.slice(missingOwn.length), ...missingOwn];
+  }
+
+  function computePileLayout(list) {
+    let ownIdx = 0;
+    let otherIdx = 0;
+    return list.map((item) => {
+      if (item && item.isOwn) {
+        const base = FRONT_OWN_SLOTS[ownIdx % FRONT_OWN_SLOTS.length];
+        const jitter = hashJitter(item.id || String(ownIdx));
+        ownIdx++;
+        return {
+          item,
+          slot: {
+            x: Math.max(12, Math.min(88, base.x + jitter.dx * 0.6)),
+            y: Math.max(84, Math.min(96, base.y + jitter.dy * 0.5)),
+            size: base.size,
+            rot: base.rot + jitter.drot * 0.5,
+            layer: 'front',
+            z: base.z + ownIdx
+          }
+        };
+      }
+      const slot = getSlotForIndex(otherIdx, item.id);
+      otherIdx++;
+      return { item, slot };
+    });
+  }
+
   function getSlotForIndex(idx, idStr) {
     const base = PILE_SLOTS[idx % PILE_SLOTS.length];
     const jitter = hashJitter(idStr || String(idx));
@@ -1064,7 +1110,9 @@
       isSeed: false,
       isFull: true,
       canListen: true,
-      canUnlock: false
+      canUnlock: false,
+      isOwn: true,
+      canDelete: true
     };
 
     const endpoint = currentSpace.isDefault
@@ -1096,6 +1144,157 @@
     return optimistic;
   }
 
+  async function deleteWishById(wishItem) {
+    if (!wishItem || !wishItem.id) return false;
+    const prevWishes = wishes.slice();
+    wishes = wishes.filter((w) => w.id !== wishItem.id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+    renderPile();
+    if (inboxModal.classList.contains('open')) renderInbox();
+
+    if (String(wishItem.id).startsWith('local-')) {
+      return true;
+    }
+
+    try {
+      const res = await fetch(
+        `/api/spaces/${encodeURIComponent(currentSpace.id)}/wishes/${encodeURIComponent(wishItem.id)}`,
+        {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        }
+      );
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data.viewer && typeof data.viewer === 'object') {
+          viewerState = { ...viewerState, ...data.viewer };
+          syncCanUnlockFlags();
+        }
+        return true;
+      }
+    } catch {}
+
+    // Roll back only if server explicitly refused
+    wishes = prevWishes;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+    renderPile();
+    return false;
+  }
+
+  function isPointOverTrash(clientX, clientY) {
+    if (!trashDropZone) return false;
+    const r = trashDropZone.getBoundingClientRect();
+    const pad = 36;
+    return (
+      clientX >= r.left - pad &&
+      clientX <= r.right + pad &&
+      clientY >= r.top - pad &&
+      clientY <= r.bottom + pad
+    );
+  }
+
+  function attachDragToTrash(btn, item) {
+    let startX = 0;
+    let startY = 0;
+    let dragging = false;
+    let suppressClick = false;
+    let ghostEl = null;
+    let activePointerId = null;
+
+    function cleanupDrag() {
+      dragging = false;
+      activePointerId = null;
+      btn.classList.remove('is-dragging-origin');
+      if (ghostEl && ghostEl.parentNode) ghostEl.parentNode.removeChild(ghostEl);
+      ghostEl = null;
+      if (trashDropZone) {
+        trashDropZone.classList.remove('active', 'hot');
+      }
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    }
+
+    function onMove(ev) {
+      if (activePointerId !== null && ev.pointerId !== activePointerId) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging) {
+        if (Math.hypot(dx, dy) < 10) return;
+        dragging = true;
+        suppressClick = true;
+        btn.classList.add('is-dragging-origin');
+        ghostEl = document.createElement('div');
+        ghostEl.className = 'dragging-charm-ghost';
+        const gImg = document.createElement('img');
+        gImg.src = CHARMS[item.charm] || CHARMS.heart;
+        gImg.alt = '';
+        const gLbl = document.createElement('span');
+        gLbl.textContent = item.from;
+        ghostEl.appendChild(gImg);
+        ghostEl.appendChild(gLbl);
+        document.body.appendChild(ghostEl);
+        if (trashDropZone) trashDropZone.classList.add('active');
+      }
+      ev.preventDefault();
+      if (ghostEl) {
+        ghostEl.style.left = `${ev.clientX}px`;
+        ghostEl.style.top = `${ev.clientY}px`;
+      }
+      const over = isPointOverTrash(ev.clientX, ev.clientY);
+      if (trashDropZone) trashDropZone.classList.toggle('hot', over);
+      if (ghostEl) ghostEl.classList.toggle('over-trash', over);
+    }
+
+    function onUp(ev) {
+      if (activePointerId !== null && ev.pointerId !== activePointerId) return;
+      const wasDragging = dragging;
+      const droppedOnTrash = wasDragging && isPointOverTrash(ev.clientX, ev.clientY);
+      cleanupDrag();
+      if (droppedOnTrash) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(18); } catch {}
+        }
+        playChime([440, 330], 'sine');
+        if (trashDropZone) {
+          const tr = trashDropZone.getBoundingClientRect();
+          const sr = appShell.getBoundingClientRect();
+          spawnBurst(['✨', '💨'], tr.left + tr.width / 2 - sr.left, tr.top + tr.height / 2 - sr.top, 8);
+        }
+        deleteWishById(item);
+      }
+      if (wasDragging) {
+        setTimeout(() => { suppressClick = false; }, 120);
+      }
+    }
+
+    function onCancel() {
+      cleanupDrag();
+      setTimeout(() => { suppressClick = false; }, 120);
+    }
+
+    btn.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      activePointerId = ev.pointerId;
+      dragging = false;
+      suppressClick = false;
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+    });
+
+    btn.addEventListener('click', (ev) => {
+      if (suppressClick) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      openDetailModal(item);
+    });
+  }
+
   // Render Naturally Piled Wishes
   function renderPile(options = {}) {
     const { hideLast = false, bounceLast = false } = options;
@@ -1103,15 +1302,21 @@
     charmsBack.innerHTML = '';
     charmsFront.innerHTML = '';
 
-    const visible = wishes.slice(-25);
-    visible.forEach((item, idx) => {
-      const isLast = idx === visible.length - 1;
+    const visible = getVisiblePileWishes();
+    const layout = computePileLayout(visible);
+    layout.forEach(({ item, slot }, idx) => {
+      const isLast = idx === layout.length - 1;
       if (hideLast && isLast) return;
 
-      const slot = getSlotForIndex(idx, item.id);
+      const canDrag = Boolean(item.canDelete || item.isOwn || viewerState.isOwner);
+      const canOpen = Boolean(item.isFull || item.isOwn || viewerState.isOwner);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'charm-node' + (bounceLast && isLast ? ' land-bounce just-landed' : '');
+      btn.className = 'charm-node'
+        + (bounceLast && isLast ? ' land-bounce just-landed' : '')
+        + (canDrag ? ' is-draggable' : '')
+        + (!canOpen ? ' is-locked-charm' : '');
+      btn.dataset.wishId = item.id;
       btn.style.left = `${slot.x}%`;
       btn.style.top = `${slot.y}%`;
       btn.style.zIndex = String(slot.z);
@@ -1123,6 +1328,7 @@
       img.className = 'charm-img';
       img.src = CHARMS[item.charm] || CHARMS.heart;
       img.alt = '';
+      img.draggable = false;
 
       const label = document.createElement('span');
       label.className = 'charm-sender';
@@ -1130,7 +1336,11 @@
 
       btn.appendChild(img);
       btn.appendChild(label);
-      btn.addEventListener('click', () => openDetailModal(item));
+      if (canDrag) {
+        attachDragToTrash(btn, item);
+      } else if (canOpen) {
+        btn.addEventListener('click', () => openDetailModal(item));
+      }
 
       const container = slot.layer === 'front' ? charmsFront : charmsBack;
       container.appendChild(btn);
@@ -1169,8 +1379,9 @@
 
     renderPile({ hideLast: true });
 
-    const visibleIdx = Math.min(wishes.length, 25) - 1;
-    const targetSlot = getSlotForIndex(visibleIdx, saved.id);
+    const layoutAfter = computePileLayout(getVisiblePileWishes());
+    const matchedEntry = layoutAfter.find((entry) => entry.item.id === saved.id) || layoutAfter[layoutAfter.length - 1];
+    const targetSlot = matchedEntry ? matchedEntry.slot : FRONT_OWN_SLOTS[0];
 
     const shellRect = appShell.getBoundingClientRect();
     const arenaRect = pileArena.getBoundingClientRect();
@@ -1788,6 +1999,7 @@
 
   function openDetailModal(item) {
     const latest = wishes.find((w) => w.id === item.id) || item;
+    if (!latest.isFull && !latest.isOwn && !viewerState.isOwner) return;
     currentDetailWishId = latest.id;
     detailCharmImg.src = CHARMS[latest.charm] || CHARMS.heart;
     detailFrom.textContent = `来自 ${latest.from}`;
@@ -1832,6 +2044,13 @@
   }
 
   function createInboxTextChip(item) {
+    const canOpen = Boolean(item.isFull || item.isOwn || viewerState.isOwner);
+    if (!canOpen) {
+      const staticChip = document.createElement('div');
+      staticChip.className = 'inbox-text-chip is-static';
+      staticChip.textContent = item.text || '送来了一句 2027 语音祝福';
+      return staticChip;
+    }
     const textChip = document.createElement('button');
     textChip.type = 'button';
     textChip.className = 'inbox-text-chip';

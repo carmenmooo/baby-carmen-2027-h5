@@ -184,6 +184,112 @@ body {
   to { transform: rotate(360deg); }
 }
 
+/* Bottom-left subtle drag-to-delete trash bin */
+.trash-drop-zone {
+  position: absolute;
+  left: 16px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 28;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 161, 74, 0.24);
+  background: rgba(255, 253, 249, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(168, 76, 62, 0.08);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  pointer-events: none;
+}
+
+.trash-drop-zone .trash-icon {
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+}
+
+.trash-drop-zone .trash-lid {
+  transform-origin: 6px 7px;
+  transition: transform 0.2s ease;
+}
+
+.trash-drop-zone.active {
+  transform: scale(1.22);
+  border-color: rgba(232, 85, 90, 0.55);
+  background: rgba(255, 244, 242, 0.96);
+  color: var(--festive-red);
+  box-shadow: 0 8px 20px rgba(232, 85, 90, 0.22);
+}
+
+.trash-drop-zone.hot {
+  transform: scale(1.42);
+  border-color: var(--festive-red);
+  background: linear-gradient(145deg, #FF7875, #E8555A);
+  color: #FFFFFF;
+  box-shadow: 0 10px 26px rgba(232, 85, 90, 0.42);
+}
+
+.trash-drop-zone.hot .trash-lid {
+  transform: rotate(-22deg) translateY(-1px);
+}
+
+.charm-node.is-draggable {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.charm-node.is-locked-charm {
+  cursor: default;
+}
+
+.charm-node.is-locked-charm:active {
+  transform: translate(-50%, -50%);
+}
+
+.inbox-text-chip.is-static {
+  cursor: default;
+}
+
+.charm-node.is-dragging-origin {
+  opacity: 0.22;
+  transform: translate(-50%, -50%) scale(0.88);
+}
+
+.dragging-charm-ghost {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  filter: drop-shadow(0 12px 18px rgba(168, 76, 62, 0.28));
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.dragging-charm-ghost.over-trash {
+  transform: translate(-50%, -50%) scale(0.82) rotate(-14deg);
+  opacity: 0.88;
+}
+
+.dragging-charm-ghost img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.dragging-charm-ghost span {
+  margin-top: -2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  text-shadow: 0 1px 4px rgba(255, 253, 249, 0.95);
+}
+
 /* Header */
 .hero-header {
   position: relative;

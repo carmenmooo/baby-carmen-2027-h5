@@ -26,7 +26,7 @@ const PRESET_CATALOG_PATH = path.join(PUBLIC_DIR, 'assets', 'presets', 'catalog.
 
 const DEFAULT_SPACE_ID = 'carmen';
 const CARMEN_OWNER_KEY = process.env.CARMEN_OWNER_KEY || 'carmen2027';
-const MAX_VISITOR_UNLOCKS = 2;
+const MAX_VISITOR_UNLOCKS = 0;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
@@ -474,47 +474,41 @@ function serializeViewerPublic(ctx) {
   };
 }
 
-function serializeFullWish(w) {
+function serializeFullWish(w, opts = {}) {
   return {
     ...w,
     hasAudio: Boolean(w.audioUrl || w.audioDataUrl),
     canListen: true,
     isFull: true,
-    canUnlock: false
+    canUnlock: false,
+    isOwn: Boolean(opts.isOwn),
+    canDelete: Boolean(opts.canDelete)
   };
 }
 
 function serializeWishForViewer(w, ctx) {
-  if (ctx.isOwner) {
-    return serializeFullWish(w);
-  }
   const isOwnWish = ctx.sentWishIds.includes(w.id);
-  const isUnlocked = ctx.unlockedWishIds.includes(w.id);
-  if (isOwnWish || isUnlocked) {
-    return serializeFullWish(w);
+  if (ctx.isOwner) {
+    return serializeFullWish(w, { isOwn: isOwnWish, canDelete: true });
   }
-  const rawText = String(w.text || '').trim();
-  const isDefaultVoiceFallback = /^送来了一[句段]\s*2027\s*语音祝福$/.test(rawText);
-  let previewText;
-  if (isDefaultVoiceFallback) {
-    previewText = w.audioDurationSec ? `2027 语音祝福（${w.audioDurationSec}"）` : '2027 语音祝福';
-  } else {
-    const chars = Array.from(rawText);
-    previewText = chars.slice(0, 6).join('') + (chars.length > 6 ? '…' : '');
+  if (isOwnWish) {
+    return serializeFullWish(w, { isOwn: true, canDelete: true });
   }
   return {
     id: w.id,
     from: w.from,
-    text: previewText,
-    hasAudio: Boolean(w.audioUrl || w.audioDataUrl),
-    audioDurationSec: w.audioDurationSec ?? null,
+    text: '送来了一句 2027 语音祝福',
+    hasAudio: false,
+    audioDurationSec: null,
     type: w.type,
     charm: w.charm,
     createdAt: w.createdAt,
     isSeed: Boolean(w.isSeed),
     isFull: false,
     canListen: false,
-    canUnlock: ctx.hasSent && ctx.remainingUnlocks > 0
+    canUnlock: false,
+    isOwn: false,
+    canDelete: false
   };
 }
 
@@ -814,7 +808,7 @@ async function handleCreateWish(req, res, urlObj, spaceId) {
 
     return sendJson(res, 201, {
       ok: true,
-      wish: serializeFullWish(item),
+      wish: serializeFullWish(item, { isOwn: true, canDelete: true }),
       total: list.length,
       viewer: serializeViewerPublic(ctx)
     });
@@ -824,6 +818,10 @@ async function handleCreateWish(req, res, urlObj, spaceId) {
 }
 
 async function handleUnlockWish(req, res, urlObj, spaceId, wishId) {
+  return sendJson(res, 403, { ok: false, error: '仅主人可收听好友祝福' });
+}
+
+async function _unusedHandleUnlockWish(req, res, urlObj, spaceId, wishId) {
   const meta = readSpaceMeta(spaceId);
   if (!meta) {
     return sendJson(res, 404, { ok: false, error: '未找到该祝福空间' });
@@ -1591,7 +1589,7 @@ function renderAdminDashboardHtml(ownerKey) {
       return await handleCreateWish(req, res, urlObj, spaceId);
     }
 
-    // Owner-only wish deletion: DELETE /api/spaces/:spaceId/wishes/:wishId
+    // Owner or wish-author wish deletion: DELETE /api/spaces/:spaceId/wishes/:wishId
     const deleteWishMatch = pathname.match(/^\/api\/spaces\/([^/]+)\/wishes\/([^/]+)$/);
     if (deleteWishMatch && req.method === 'DELETE') {
       const spaceId = decodeURIComponent(deleteWishMatch[1]);
@@ -1604,22 +1602,39 @@ function renderAdminDashboardHtml(ownerKey) {
         return sendJson(res, 404, { ok: false, error: '未找到该祝福空间' });
       }
       const ctx = getViewerContext(spaceId, meta, req, urlObj);
-      if (!ctx.isOwner) {
-        return sendJson(res, 403, { ok: false, error: '仅主人可删除祝福' });
+      const isAuthor = ctx.sentWishIds.includes(wishId);
+      if (!ctx.isOwner && !isAuthor) {
+        return sendJson(res, 403, { ok: false, error: '只能删除自己送出的祝福' });
       }
-      const removed = await withSpaceLock(spaceId, async () => {
+      const result = await withSpaceLock(spaceId, async () => {
         const list = readWishesForSpace(spaceId);
         const idx = list.findIndex((item) => item.id === wishId);
-        if (idx === -1) return false;
+        if (idx === -1) return { removed: false, ctx };
         const [target] = list.splice(idx, 1);
         writeWishesForSpace(spaceId, list);
-        if (target && target.audioFile) {
-          const audioPath = path.join(AUDIO_DIR, spaceId, target.audioFile);
-          try { if (fs.existsSync(audioPath)) fs.unlinkSync(audioPath); } catch {}
+        if (target && target.audioUrl && typeof target.audioUrl === 'string') {
+          const baseName = path.basename(target.audioUrl.split('?')[0]);
+          if (isValidFilename(baseName)) {
+            const audioPath = path.join(AUDIO_DIR, spaceId, baseName);
+            try { if (fs.existsSync(audioPath)) fs.unlinkSync(audioPath); } catch {}
+          }
         }
-        return true;
+        if (ctx.visitorId) {
+          const visitorsMap = readVisitorsForSpace(spaceId);
+          const rec = visitorsMap[ctx.visitorId];
+          if (rec && Array.isArray(rec.sentWishIds)) {
+            rec.sentWishIds = rec.sentWishIds.filter((id) => id !== wishId);
+            visitorsMap[ctx.visitorId] = rec;
+            writeVisitorsForSpace(spaceId, visitorsMap);
+          }
+        }
+        return { removed: true, ctx: getViewerContext(spaceId, meta, req, urlObj) };
       });
-      return sendJson(res, removed ? 200 : 404, { ok: removed, deletedId: wishId });
+      return sendJson(res, result.removed ? 200 : 404, {
+        ok: result.removed,
+        deletedId: wishId,
+        viewer: serializeViewerPublic(result.ctx)
+      });
     }
 
     // Internal seed management APIs (not exposed in UI)
