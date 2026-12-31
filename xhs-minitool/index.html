@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2027 跨年 3D 祝福小人</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app">
+    <canvas id="fx"></canvas>
+    <header>
+      <div class="eyebrow">2027 · NEW YEAR</div>
+      <h1>我的 2027 祝福小人</h1>
+      <div class="sub">已集齐 <strong id="cnt">0</strong> 份 2027 好运祝福</div>
+    </header>
+
+    <section class="stage">
+      <div class="bubble" id="bubble"></div>
+      <div class="arena">
+        <div class="pile-layer pile-back" id="pileBack"></div>
+        <div class="rig" id="rig">
+          <img id="charImg" src="./assets/baby_idle.webp" alt="2027 3D 迷你小人" />
+        </div>
+        <div class="pile-layer pile-front" id="pileFront"></div>
+      </div>
+
+      <div class="orb-wrap">
+        <button class="orb" id="orb" type="button" aria-label="按住说出 2027 祝福">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+            <rect x="8.5" y="3" width="7" height="11.5" rx="3.5" fill="currentColor" />
+            <path d="M5.5 11.2a6.5 6.5 0 0 0 13 0M12 17.8V21M9 21h6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+          </svg>
+        </button>
+        <p class="caption" id="cap">按住说一句 2027 新年愿望</p>
+        <p class="transcript" id="transcript"></p>
+      </div>
+    </section>
+
+    <footer>
+      <button class="link-btn" id="saveCardBtn" type="button">生成 1:1 跨年打卡图</button>
+    </footer>
+  </main>
+
+  <div class="modal-bg" id="posterModal">
+    <div class="modal">
+      <button class="close-btn" id="closePoster" type="button" aria-label="关闭">✕</button>
+      <h2 class="modal-title">我的 2027 好运打卡图</h2>
+      <canvas id="posterCanvas" width="1080" height="1080"></canvas>
+      <button class="primary-btn" id="dlPoster" type="button">保存图片发笔记</button>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

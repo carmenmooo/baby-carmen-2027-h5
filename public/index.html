@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>给 Baby 卡文的 2027 祝福</title>
+  <meta name="description" content="长按说一句 2027 新年祝福，看看 Baby 卡文会怎么变身回应你" />
+  <meta itemprop="name" content="给 Baby 卡文的 2027 祝福" />
+  <meta itemprop="description" content="长按说一句 2027 新年祝福，投喂给可爱的 Baby 卡文" />
+  <meta itemprop="image" content="/assets/share-icon.png" />
+  <meta property="og:title" content="给 Baby 卡文的 2027 祝福" />
+  <meta property="og:description" content="长按说一句 2027 新年祝福，投喂给可爱的 Baby 卡文" />
+  <meta property="og:url" content="/" />
+  <meta property="og:site_name" content="给 Baby 卡文的 2027 祝福" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/assets/share-icon.png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/png" href="/assets/share-icon.png" />
+  <link rel="apple-touch-icon" href="/assets/share-icon.png" />
+  <link rel="stylesheet" href="/styles.css?v=20261231h" />
+</head>
+<body>
+  <main class="app-shell" id="appShell">
+    <!-- Soft Festive Warmth Background Layers -->
+    <div class="ambient-glow ambient-top" aria-hidden="true"></div>
+    <div class="ambient-glow ambient-bottom" aria-hidden="true"></div>
+    <div class="ambient-sparkles" aria-hidden="true">
+      <span class="spark s1">✦</span>
+      <span class="spark s2">✦</span>
+      <span class="spark s3">✧</span>
+      <span class="spark s4">✦</span>
+      <span class="spark s5">✧</span>
+    </div>
+
+    <!-- Particle Canvas -->
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+    <!-- Header: Minimal Festive Title -->
+    <header class="hero-header">
+      <div class="year-eyebrow">2027 · NEW YEAR</div>
+      <h1 class="main-title" id="mainTitle">给 Baby 卡文的 2027 祝福</h1>
+      <div class="hero-subrow">
+        <button class="wish-counter-btn" id="counterTrigger" type="button">
+          已收到 <strong id="wishCount">0</strong> 份新年祝福
+        </button>
+        <span class="subrow-dot" aria-hidden="true">·</span>
+        <button class="hero-share-btn" id="openShareBtn" type="button">分享给朋友</button>
+      </div>
+    </header>
+
+    <!-- Center Interactive Stage -->
+    <section class="center-stage" id="centerStage">
+      <!-- Ephemeral Reaction Bubble (only appears during interactions) -->
+      <div class="reaction-bubble" id="reactionBubble" role="status" aria-live="polite"></div>
+
+      <!-- Character + Layered Pile Area (Behind pile -> Character -> Front pile) -->
+      <div class="pile-arena" id="pileArena">
+        <!-- Soft festive floor oval -->
+        <div class="pile-floor" aria-hidden="true"></div>
+
+        <!-- Layer 1: Wishes piled BEHIND character -->
+        <div class="charms-layer charms-back" id="charmsBack" aria-label="身后的祝福堆"></div>
+
+        <!-- Layer 2: 3D Character -->
+        <div class="character-stage" id="characterStage" role="button" tabindex="0" aria-label="Baby 卡文">
+          <div class="magic-aura" id="magicAura"></div>
+          <div class="makeup-sweep" id="makeupSweep"></div>
+          <div class="magic-burst-ring" id="magicBurstRing"></div>
+          <div class="character-shadow" id="characterShadow"></div>
+
+          <div class="character-rig" id="characterRig">
+            <img class="sprite-layer active" id="spriteA" src="/assets/baby_idle.webp" alt="Baby 卡文" draggable="false" />
+            <img class="sprite-layer" id="spriteB" src="/assets/baby_idle.webp" alt="" aria-hidden="true" draggable="false" />
+            <video class="video-layer" id="characterVideo" playsinline webkit-playsinline muted preload="auto"></video>
+          </div>
+        </div>
+
+        <!-- Layer 3: Wishes piled in FRONT & SIDES around character's feet -->
+        <div class="charms-layer charms-front" id="charmsFront" aria-label="脚边散落的祝福"></div>
+      </div>
+
+      <!-- Circular Hold-to-Talk Button positioned snugly below character -->
+      <div class="hold-dock" id="holdDock">
+        <div class="hold-orb-wrap" id="holdOrbWrap">
+          <span class="sound-wave wave-1" aria-hidden="true"></span>
+          <span class="sound-wave wave-2" aria-hidden="true"></span>
+          <span class="sound-wave wave-3" aria-hidden="true"></span>
+          <button
+            class="hold-orb-btn"
+            id="holdOrbBtn"
+            type="button"
+            aria-label="按住说出 2027 祝福"
+          >
+            <svg class="mic-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="8.5" y="3" width="7" height="11.5" rx="3.5" fill="currentColor" />
+              <path d="M5.5 11.2a6.5 6.5 0 0 0 13 0" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+              <path d="M12 17.8V21M9 21h6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <p class="hold-caption" id="holdCaption">按住说一句 2027 祝福</p>
+        <p class="live-transcript" id="liveTranscript" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Minimal Footer Links -->
+    <footer class="subtle-footer">
+      <button class="text-link-btn" id="openCreatorBtn" type="button">做个同款</button>
+      <span class="footer-dot" aria-hidden="true">·</span>
+      <button class="text-link-btn" id="openInboxBtn" type="button">祝福收纳箱</button>
+    </footer>
+  </main>
+
+  <!-- Modal 1: Ultra-minimal Name Input ONLY after holding to speak -->
+  <div class="modal-backdrop" id="nameModal" aria-hidden="true">
+    <div class="modal-card name-modal-card" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+      <button class="modal-close" data-close="nameModal" type="button" aria-label="关闭">✕</button>
+      <h2 class="modal-title" id="nameModalTitle">写下你的名字</h2>
+      <input
+        id="senderNameField"
+        class="field-input name-only-input"
+        type="text"
+        maxlength="14"
+        placeholder=""
+        autocomplete="nickname"
+      />
+      <button class="primary-action-btn" id="submitNameBtn" type="button">送出祝福</button>
+    </div>
+  </div>
+
+  <!-- Modal 2: Single Blessing Detail Card (when tapping a piled charm) -->
+  <div class="modal-backdrop" id="detailModal" aria-hidden="true">
+    <div class="modal-card detail-card" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close="detailModal" type="button" aria-label="关闭">✕</button>
+      <img class="detail-charm-img" id="detailCharmImg" src="/assets/charm_envelope.webp" alt="" />
+      <div class="detail-from" id="detailFrom">来自 好友</div>
+      <p class="detail-text" id="detailText"></p>
+      <div class="detail-audio-wrap" id="detailAudioWrap" hidden>
+        <button class="audio-play-pill" id="detailPlayBtn" type="button">▶ 播放语音祝福</button>
+      </div>
+      <div class="detail-time" id="detailTime"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Minimal 1:1 Square Moments QR Poster Generator (QR Dead Center) -->
+  <div class="modal-backdrop" id="posterModal" aria-hidden="true">
+    <div class="modal-card poster-modal-card" role="dialog" aria-modal="true" aria-labelledby="posterModalTitle">
+      <button class="modal-close" data-close="posterModal" type="button" aria-label="关闭">✕</button>
+      <h2 class="modal-title" id="posterModalTitle">分享给朋友</h2>
+      <div class="poster-preview-wrap">
+        <canvas id="posterCanvas" width="1080" height="1080"></canvas>
+      </div>
+      <div class="poster-url-row">
+        <input id="posterUrlInput" class="field-input poster-url-input" type="url" readonly aria-label="分享链接" />
+        <button class="ghost-small-btn" id="copyPosterUrlBtn" type="button">复制</button>
+      </div>
+      <button class="primary-action-btn" id="downloadPosterBtn" type="button">保存高清海报图片</button>
+    </div>
+  </div>
+
+  <!-- Modal 4: Ultra-Minimal Blessing Inbox -->
+  <div class="modal-backdrop" id="inboxModal" aria-hidden="true">
+    <div class="modal-card inbox-modal-card" role="dialog" aria-modal="true" aria-labelledby="inboxModalTitle">
+      <button class="modal-close" data-close="inboxModal" type="button" aria-label="关闭">✕</button>
+      <div class="inbox-head">
+        <div class="inbox-head-left">
+          <h2 class="modal-title" id="inboxModalTitle">2027 祝福收纳箱</h2>
+          <span class="inbox-total" id="inboxTotalLabel">共 0 份</span>
+        </div>
+      </div>
+      <div class="inbox-list" id="inboxList"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Create Your Own 2027 Blessing Space (<= 6s Magic Morph + Zero-Fail) -->
+  <div class="modal-backdrop" id="creatorModal" aria-hidden="true">
+    <div class="modal-card creator-modal-card" role="dialog" aria-modal="true" aria-labelledby="creatorModalTitle">
+      <button class="modal-close" data-close="creatorModal" type="button" aria-label="关闭">✕</button>
+
+      <!-- Step 1: Upload Photo & Name -->
+      <div class="creator-step" id="creatorStepForm">
+        <h2 class="modal-title creator-title" id="creatorModalTitle">做个同款 2027 祝福</h2>
+
+        <label class="photo-upload-area" for="creatorPhotoInput" id="photoUploadArea">
+          <input id="creatorPhotoInput" type="file" accept="image/*" hidden />
+          <div class="photo-preview-ring" id="photoPreviewRing">
+            <img id="creatorPhotoPreview" class="photo-preview-img" alt="照片预览" hidden />
+            <div class="photo-upload-placeholder" id="photoUploadPlaceholder">
+              <svg class="camera-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4.5 8.5A2.5 2.5 0 0 1 7 6h1.4l1.1-1.6A1.5 1.5 0 0 1 10.75 3.7h2.5a1.5 1.5 0 0 1 1.25.7L15.6 6H17a2.5 2.5 0 0 1 2.5 2.5v8A2.5 2.5 0 0 1 17 19H7a2.5 2.5 0 0 1-2.5-2.5v-8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="12" cy="12.4" r="3.2" stroke="currentColor" stroke-width="1.8"/>
+              </svg>
+              <span>上传照片</span>
+            </div>
+          </div>
+          <span class="photo-upload-hint" id="photoUploadHint">上传一张照片，生成你的专属 3D 迷你小人</span>
+        </label>
+
+        <div class="creator-field">
+          <label class="creator-field-label" for="creatorNameInput">你的名字</label>
+          <input
+            id="creatorNameInput"
+            class="field-input creator-name-input"
+            type="text"
+            maxlength="14"
+            placeholder=""
+            autocomplete="nickname"
+          />
+        </div>
+
+        <p class="creator-error" id="creatorError" hidden></p>
+
+        <button class="primary-action-btn" id="creatorSubmitBtn" type="button">生成我的 2027 祝福</button>
+      </div>
+
+      <!-- Step 1.5: Playful 5-Second Magic Morph & Analysis Progress Stage -->
+      <div class="creator-step creator-morph-stage" id="creatorStepMorph" hidden>
+        <h2 class="modal-title creator-title">正在施展 3D 变身魔法</h2>
+
+        <div class="morph-orb-box" id="morphOrbBox">
+          <div class="morph-halo" aria-hidden="true"></div>
+          <div class="morph-avatar-shell" id="morphAvatarShell">
+            <img id="morphSourceImg" class="morph-img morph-source" alt="" />
+            <img id="morphResultImg" class="morph-img morph-result" alt="" />
+            <div class="morph-scan-line" aria-hidden="true"></div>
+          </div>
+          <span class="morph-spark ms1" aria-hidden="true">✦</span>
+          <span class="morph-spark ms2" aria-hidden="true">✧</span>
+          <span class="morph-spark ms3" aria-hidden="true">✦</span>
+        </div>
+
+        <div class="morph-metrics" id="morphMetrics">
+          <div class="morph-metric-pill">
+            <span class="mm-label">萌度分析</span>
+            <strong class="mm-val" id="mmCute">--</strong>
+          </div>
+          <div class="morph-metric-pill">
+            <span class="mm-label">氛围色温</span>
+            <strong class="mm-val" id="mmWarm">--</strong>
+          </div>
+          <div class="morph-metric-pill">
+            <span class="mm-label">盲盒匹配</span>
+            <strong class="mm-val" id="mmStyle">解析中</strong>
+          </div>
+        </div>
+
+        <div class="morph-progress-wrap">
+          <div class="morph-progress-track">
+            <div class="morph-progress-fill" id="morphProgressFill"></div>
+          </div>
+          <div class="morph-progress-meta">
+            <span id="morphStageText">正在扫描可爱特征与发丝轮廓…</span>
+            <strong id="morphPercentText">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Generated 1:1 Square QR Poster & Actions -->
+      <div class="creator-step" id="creatorStepResult" hidden>
+        <h2 class="modal-title creator-title">你的专属 2027 祝福已就绪</h2>
+        <div class="poster-preview-wrap creator-poster-wrap">
+          <canvas id="creatorPosterCanvas" width="1080" height="1080"></canvas>
+        </div>
+
+        <div class="creator-result-actions">
+          <button class="primary-action-btn creator-action-main" id="creatorDownloadBtn" type="button">下载二维码图片</button>
+          <div class="creator-action-row">
+            <button class="ghost-action-btn" id="creatorCopyBtn" type="button">复制链接</button>
+            <button class="soft-action-btn" id="creatorEnterBtn" type="button">去我的主页</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/qrcode.js?v=20261231h"></script>
+  <script src="/app.js?v=20261231h"></script>
+</body>
+</html>

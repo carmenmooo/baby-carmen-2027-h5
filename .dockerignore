@@ -1,0 +1,9 @@
+node_modules
+assets
+output
+data
+.git
+.DS_Store
+scripts/gatekeeper_*.mjs
+scripts/generate_*.py
+scripts/prepare_assets.py
